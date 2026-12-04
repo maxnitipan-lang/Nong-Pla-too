@@ -794,3 +794,26 @@
 .platoo-ui .pins-far .leaflet-pin:not(.active) > b.has-icon { width: 28px; height: 28px; border-width: 2px; font-size: 11px; }
 .platoo-ui .pins-far .leaflet-pin:not(.active) > b.has-icon > i { font-size: 14px; }
 .platoo-ui .pins-far .leaflet-pin:not(.active) > b > em { top: -7px; left: -7px; min-width: 16px; height: 16px; font-size: 10px; border-width: 1px; }
+
+/* ---- Touch screens (phones, the kiosk): every control at least ~44px to tap ---- */
+@media (pointer: coarse) {
+  .platoo-ui .icon-button { width: 44px; height: 44px; }
+  .platoo-ui .mobile-panel-close { width: 44px; height: 44px; }
+  .platoo-ui .chat-input button { width: 44px; height: 44px; flex: none; }
+  .platoo-ui .search-box > button { width: 40px; height: 40px; margin-right: -8px; }
+  .platoo-ui .suggestions button,
+  .platoo-ui .filters button,
+  .platoo-ui .map-filter-row button { min-height: 44px; height: auto; }
+  /* Buttons that keep their look but get a larger invisible tap area */
+  .platoo-ui .map-search button,
+  .platoo-chat .rate-btn { position: relative; }
+  .platoo-ui .map-search button::after,
+  .platoo-chat .rate-btn::after { content: ""; position: absolute; inset: -6px -4px; }
+  .platoo-ui .featured-dots button::before { inset: -17px -8px; }
+}
+
+/* ---- Keyboard focus: show where typing goes (the inputs themselves have no outline) ---- */
+.platoo-ui .search-box:focus-within,
+.platoo-ui .map-search:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 25%, transparent); }
+.platoo-ui .chat-input input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 25%, transparent); }
+.platoo-ui button:focus-visible, .platoo-ui a:focus-visible, .platoo-chat button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
