@@ -15,5 +15,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["server/**/*.test.js", "shared/**/*.test.js", "web/**/*.test.js"],
+    // The first test in a file loads the server modules (2.5–5 s on this machine, more when it is
+    // busy); the default 5 s limit made those tests fail at random. A real hang still fails.
+    testTimeout: 20_000,
   },
 });
