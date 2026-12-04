@@ -6,7 +6,7 @@
 import { placeEn } from "/shared/placeNamesEn.js";
 import { formatDistance, phoneRouteUrl, walkMinutes } from "./directions.js";
 import { icon } from "./icons.js";
-import { html, raw } from "./util.js";
+import { esc, html, raw } from "./util.js";
 
 const turn = (maneuver, cls = "") => raw(icon(maneuver, cls));
 
@@ -106,7 +106,7 @@ export function routePanelHtml(nav) {
         <small>${t("เส้นทางเดินในวิทยาลัย", "Campus walking route")}</small>
         <strong>${t(`ไป ${targetName}`, `To ${targetName}`)}</strong>
         ${startName ? raw(html`<span>${t("เริ่มจาก", "From")}: ${startName}${kiosk && !kiosk.fallback ? t(" (คุณอยู่ที่นี่)", " (you are here)") : ""}</span>`) : ""}
-        ${route && !busy ? raw(html`<span>${progress?.arrived ? t("ถึงแล้ว 🎉", "You have arrived 🎉") : t(`เดิน ~${formatDistance(remaining)} · ~${walkMinutes(remaining)} นาที`, `Walk ~${formatDistanceEn(remaining)} · ~${walkMinutes(remaining)} min`)}</span>`) : ""}
+        ${route && !busy ? raw(html`<span>${progress?.arrived ? raw(icon("arrive") + esc(t("ถึงแล้ว", "You have arrived"))) : t(`เดิน ~${formatDistance(remaining)} · ~${walkMinutes(remaining)} นาที`, `Walk ~${formatDistanceEn(remaining)} · ~${walkMinutes(remaining)} min`)}</span>`) : ""}
       </div>
       <button type="button" class="route-close" data-action="nav-clear" aria-label="${t("ปิดเส้นทาง", "Close route")}">${raw(icon("close"))}</button>
     </div>

@@ -11,7 +11,7 @@ import { englishKeysToThai } from "/shared/thaiKeyboard.js";
 import { distanceM, planCampusRoute } from "/shared/walkNetwork.js";
 import { loadBuildings, loadNews, loadSettings, loadWalkNetwork, savedBuildings, savedNews } from "./api.js";
 import { buildingHouses, buildingLatLng, buildingSearchText, formatDistance, hasCoords, phoneRouteUrl, walkMinutes, walkingDeepLink } from "./directions.js";
-import { icon } from "./icons.js";
+import { hasIcon, icon } from "./icons.js";
 import { createChat } from "./chat.js";
 import { CampusMap } from "./map.js";
 import { CampusNavigation } from "./navigation.js";
@@ -94,19 +94,21 @@ const BUILDING_IMAGES = {
 const buildingLogo = (b) => BUILDING_IMAGES[b.id] ?? departmentsOf(b).map(logoOf).find(Boolean) ?? null;
 /** Buildings without a department logo (offices, shared spaces) get an icon on their map pin. */
 const BUILDING_ICONS = {
-  "general-subjects": "📚",
-  "student-development": "🌱",
-  "building-85": "🏛️",
-  "ivec-central-5": "🏢",
-  auditorium: "🍽️",
-  "activity-building": "🎭",
-  "building-1": "🏫",
-  "parking-1": "🅿️",
-  "personnel-registration": "📋",
-  "supplies-dept": "📦",
-  "discipline-dept": "🛡️",
-  "director-office": "👔",
+  "general-subjects": "book",
+  "student-development": "sprout",
+  "building-85": "landmark",
+  "ivec-central-5": "building",
+  auditorium: "utensils",
+  "activity-building": "music",
+  "building-1": "school",
+  "parking-1": "parking",
+  "personnel-registration": "clipboard",
+  "supplies-dept": "package",
+  "discipline-dept": "shield",
+  "director-office": "user",
 };
+/** An icon by name; anything else (e.g. an emoji typed into the data) is shown as text. */
+const glyph = (name) => (hasIcon(name) ? icon(name) : esc(name ?? ""));
 const pinColor = (b) => departmentsOf(b)[0]?.accent ?? b.accent;
 const numberOf = (id) => state.buildings.findIndex((b) => b.id === id) + 1;
 const selected = () => state.buildings.find((b) => b.id === state.selectedId) ?? null;
@@ -389,7 +391,7 @@ function buildingCardHtml() {
   const rooms = (b.floorsDetail ?? []).flatMap((f) => f.rooms).filter((r) => !shown.has(r) && !description.includes(r)).slice(0, 10);
   const walk = KIOSK ? null : walkEstimate();
   const walkText = walk
-    ? `🚶 เดิน ${formatDistance(walk.distance)} · ~${walk.minutes} นาที${walk.offCampus ? " (จากนอกวิทยาลัย)" : ""}`
+    ? `เดิน ${formatDistance(walk.distance)} · ~${walk.minutes} นาที${walk.offCampus ? " (จากนอกวิทยาลัย)" : ""}`
     : here() ? "กำลังคำนวณระยะทาง…" : "เปิดตำแหน่งเพื่อดูระยะทาง";
   const routeLabel = KIOSK ? (state.kiosk && !state.kiosk.fallback ? "ดูเส้นทางจากตู้นี้" : "ดูเส้นทาง") : "เริ่มนำทาง";
   return html`<article class="building-card">
@@ -404,7 +406,7 @@ function buildingCardHtml() {
       ${deptNames.length ? raw(html`<span>${raw(icon("school"))} ${deptNames.join(", ")}</span>`) : ""}
     </div>
     ${rooms.length ? raw(html`<div class="room-chips">${rooms.map((r) => raw(html`<span>${r}</span>`))}</div>`) : ""}
-    ${!KIOSK ? raw(html`<p class="walk-line">${walkText}</p>`) : ""}
+    ${!KIOSK ? raw(html`<p class="walk-line">${walk ? raw(icon("depart")) : ""}${walkText}</p>`) : ""}
     <div class="card-actions">
       ${hasCoords(b)
         ? raw(html`<button class="route-button" data-action="route">${raw(icon("route"))} ${routeLabel}</button>`)
@@ -425,7 +427,7 @@ function markerHtml(b, active) {
   const head = logo
     ? `<b class="has-logo"><i><img src="${esc(logo)}" alt="" /></i><em>${numberOf(b.id)}</em></b>`
     : BUILDING_ICONS[b.id]
-      ? `<b class="has-icon"><i>${BUILDING_ICONS[b.id]}</i><em>${numberOf(b.id)}</em></b>`
+      ? `<b class="has-icon"><i>${icon(BUILDING_ICONS[b.id])}</i><em>${numberOf(b.id)}</em></b>`
       : `<b><i>${numberOf(b.id)}</i></b>`;
   return `<div class="leaflet-pin ${active ? "active" : ""}" style="--pin:${esc(pinColor(b))}">${head}<small>${esc(b.shortName || b.name)}</small></div>`;
 }
@@ -540,10 +542,10 @@ const $$filters = () => [...document.querySelectorAll("[data-action=filter]")];
 
 /** What a story is about, from words in its title — the college site tags every story the same. */
 const NEWS_KINDS = [
-  { id: "apply", label: "รับสมัคร", emoji: "📝", color: "#2f7fc1", match: /รับสมัคร|สมัครเรียน|รับนักเรียน|โควตา/ },
-  { id: "award", label: "รางวัล", emoji: "🏆", color: "#c0892b", match: /รางวัล|คว้า|เกียรติบัตร|เชิดชู|ชนะเลิศ|โล่/ },
-  { id: "notice", label: "ประกาศ", emoji: "📢", color: "#d0604a", match: /ประกาศ|แจ้ง|กำหนดการ|หยุด/ },
-  { id: "activity", label: "กิจกรรม", emoji: "🎉", color: "#138b8f", match: /./ },
+  { id: "apply", label: "รับสมัคร", icon: "pen", color: "#2f7fc1", match: /รับสมัคร|สมัครเรียน|รับนักเรียน|โควตา/ },
+  { id: "award", label: "รางวัล", icon: "trophy", color: "#c0892b", match: /รางวัล|คว้า|เกียรติบัตร|เชิดชู|ชนะเลิศ|โล่/ },
+  { id: "notice", label: "ประกาศ", icon: "megaphone", color: "#d0604a", match: /ประกาศ|แจ้ง|กำหนดการ|หยุด/ },
+  { id: "activity", label: "กิจกรรม", icon: "party", color: "#138b8f", match: /./ },
 ];
 const newsKind = (item) => NEWS_KINDS.find((k) => k.match.test(item.title ?? "")) ?? NEWS_KINDS[NEWS_KINDS.length - 1];
 
@@ -606,7 +608,7 @@ function newsHtml() {
         : html`<a class="${cls}" href="${item.link}" target="_blank" rel="noreferrer">${raw(inner)}</a>`;
   const badges = (item) => {
     const k = newsKind(item);
-    return html`<span class="news-badges"><span class="news-kind" style="--kind:${k.color}">${k.emoji} ${k.label}</span>${isFreshNews(item) ? raw('<span class="news-new">ใหม่</span>') : ""}</span>`;
+    return html`<span class="news-badges"><span class="news-kind" style="--kind:${k.color}">${raw(icon(k.icon))}${k.label}</span>${isFreshNews(item) ? raw('<span class="news-new">ใหม่</span>') : ""}</span>`;
   };
 
   // Admissions and announcements are documents (their pictures are just file covers), so they
@@ -629,7 +631,7 @@ function newsHtml() {
   };
   const noticeList = notices.length
     ? html`<section class="notice-list" aria-label="ประกาศจากวิทยาลัย">
-        <h2>📢 ประกาศจากวิทยาลัย</h2>
+        <h2>${raw(icon("megaphone"))}ประกาศจากวิทยาลัย</h2>
         ${notices.map((item) =>
           raw(link(
             item,
@@ -676,7 +678,7 @@ function newsHtml() {
   const filterBar = kindsPresent.length > 1
     ? raw(html`<div class="dept-filters news-filters">
         <button class="${state.newsKind ? "" : "active"}" data-action="news-kind" data-kind="">ทั้งหมด <b>${state.news.length}</b></button>
-        ${kindsPresent.map((k) => raw(html`<button class="${state.newsKind === k.id ? "active" : ""}" data-action="news-kind" data-kind="${k.id}" style="--dept:${k.color}">${k.emoji} ${k.label} <b>${state.news.filter((n) => newsKind(n).id === k.id).length}</b></button>`))}
+        ${kindsPresent.map((k) => raw(html`<button class="${state.newsKind === k.id ? "active" : ""}" data-action="news-kind" data-kind="${k.id}" style="--dept:${k.color}">${raw(icon(k.icon))}${k.label} <b>${state.news.filter((n) => newsKind(n).id === k.id).length}</b></button>`))}
       </div>`)
     : "";
 
@@ -726,17 +728,17 @@ function quizHtml(entries, logoBox) {
   const q = DEPARTMENT_QUIZ[quiz.step];
   const picks = done ? suggestDepartments(entries.map((e, index) => ({ ...e, index })), quiz.answers) : [];
   const body = done
-    ? html`<p class="quiz-done">🎉 เล่นจบแล้ว!</p><h2>สาขาที่น่าจะเหมาะกับคุณ</h2>
+    ? html`<p class="quiz-done">${raw(icon("party"))} เล่นจบแล้ว!</p><h2>สาขาที่น่าจะเหมาะกับคุณ</h2>
       ${picks.length
         ? raw(html`<div class="quiz-results">${picks.map((e) => raw(html`<button class="quiz-result" data-action="quiz-pick" data-index="${e.index}">
-            <span class="quiz-medal" aria-hidden="true">${["🥇", "🥈", "🥉"][picks.indexOf(e)] ?? "⭐"}</span>${raw(logoBox(e.department))}<span><strong>${e.department.name}</strong><span class="quiz-match"><i style="width:${e.match}%"></i></span><small>เข้ากับคุณ ${e.match}% · ${(e.department.careers ?? []).slice(0, 2).join(" · ")}</small></span>${raw(icon("arrow"))}
+            <span class="quiz-medal rank-${picks.indexOf(e) + 1}" aria-hidden="true">${raw(icon("medal"))}<b>${picks.indexOf(e) + 1}</b></span>${raw(logoBox(e.department))}<span><strong>${e.department.name}</strong><span class="quiz-match"><i style="width:${e.match}%"></i></span><small>เข้ากับคุณ ${e.match}% · ${(e.department.careers ?? []).slice(0, 2).join(" · ")}</small></span>${raw(icon("arrow"))}
           </button>`))}</div>`)
         : raw(html`<p>ยังไม่มีสาขาที่ตรงกับคำตอบ ลองดูสาขาทั้งหมด หรือถามน้องปลาทูได้เลยค่ะ</p>`)}
       <div class="quiz-actions"><button class="route-retry alt" data-action="quiz-restart">ทำใหม่</button><button class="route-retry" data-action="quiz-close">ดูสาขาทั้งหมด</button></div>`
     : html`<span class="quiz-step">ข้อ ${quiz.step + 1} / ${DEPARTMENT_QUIZ.length}</span>
       <div class="quiz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${DEPARTMENT_QUIZ.length}" aria-valuenow="${quiz.step}"><i style="width:${(100 * quiz.step) / DEPARTMENT_QUIZ.length}%"></i></div>
       <h2>${q.question}</h2>
-      <div class="quiz-options">${q.options.map((o) => raw(html`<button class="quiz-option" data-action="quiz-answer" data-key="${q.key}" data-value="${o.id}"><span aria-hidden="true">${o.icon}</span>${o.label}</button>`))}</div>`;
+      <div class="quiz-options">${q.options.map((o) => raw(html`<button class="quiz-option" data-action="quiz-answer" data-key="${q.key}" data-value="${o.id}"><span aria-hidden="true">${raw(glyph(o.icon))}</span>${o.label}</button>`))}</div>`;
   return html`<button class="ai-backdrop visible" data-action="quiz-close" aria-label="ปิด"></button>
     <section class="dept-detail dept-quiz" role="dialog" aria-label="ช่วยเลือกสาขา">
       <button class="card-close" data-action="quiz-close" aria-label="ปิด">${raw(icon("close"))}</button>
@@ -756,7 +758,7 @@ function programmeBlock(d) {
   const rows = Object.entries(d.programmes ?? {}).filter(([, names]) => names.length);
   if (!rows.length) return "";
   const who = { "ปวช.": "จบ ม.3", "ปวส.": "จบ ม.6 / ปวช.", "ป.ตรี": "จบ ปวส." };
-  return html`<h3 class="dept-section"><span aria-hidden="true">📜</span>เปิดสอนระดับไหน</h3>
+  return html`<h3 class="dept-section"><span aria-hidden="true">${raw(icon("graduation"))}</span>เปิดสอนระดับไหน</h3>
     <dl class="dept-programmes">${rows.map(([level, names]) => raw(html`<dt>${level}<small>${who[level] ?? ""}</small></dt><dd>${names.join(", ")}</dd>`))}</dl>
     ${d.careerGroup ? raw(html`<p class="dept-career-group">กลุ่มอาชีพ: ${d.careerGroup}</p>`) : ""}`;
 }
@@ -790,7 +792,7 @@ function departmentsHtml() {
     const logo = logoOf(d);
     const inner = logo
       ? raw(html`<img src="${logo}" alt="" onerror="this.remove()" />`)
-      : d.icon ? raw(html`<span class="dept-emoji" aria-hidden="true">${d.icon}</span>`) : raw(icon("school"));
+      : d.icon ? raw(html`<span class="dept-emoji" aria-hidden="true">${raw(glyph(d.icon))}</span>`) : raw(icon("school"));
     return html`<span class="department-icon" style="background:${accentOf(d)}1f;color:${accentOf(d)}">${inner}</span>`;
   };
   // First sentence of the description, for the card.
@@ -809,7 +811,7 @@ function departmentsHtml() {
       ${summary(d) ? raw(html`<p class="dept-summary">${summary(d)}</p>`) : ""}
       ${d.careers?.length ? raw(html`<span class="dept-careers">${d.careers.slice(0, 2).map((c) => raw(html`<span>${c}</span>`))}</span>`) : ""}
       <span class="dept-foot">
-        ${b ? raw(html`<small>📍 ${[b.shortName || b.name, floorKnown(d, b) ? `ชั้น ${d.floor}` : ""].filter(Boolean).join(" · ")}</small>`) : raw("<small></small>")}
+        ${b ? raw(html`<small>${raw(icon("pin"))} ${[b.shortName || b.name, floorKnown(d, b) ? `ชั้น ${d.floor}` : ""].filter(Boolean).join(" · ")}</small>`) : raw("<small></small>")}
         <span class="dept-link">ดูข้อมูล ${raw(icon("arrow"))}</span>
       </span>
     </button>`);
@@ -827,7 +829,7 @@ function departmentsHtml() {
   // Most people opening a department want to know how to apply: say who to ask and where they are.
   const registration = state.buildings.find((b) => buildingHouses(b, /งานทะเบียน/));
   const applyBlock = () => html`<div class="dept-apply">
-      <h3 class="dept-section"><span aria-hidden="true">📝</span>สนใจเรียนสาขานี้</h3>
+      <h3 class="dept-section"><span aria-hidden="true">${raw(icon("pen"))}</span>สนใจเรียนสาขานี้</h3>
       <p>สอบถามการสมัครเรียน วันรับสมัคร และเอกสารที่ต้องใช้ ได้ที่งานทะเบียน · เวลาทำการ ${COLLEGE_FACTS.officeHours}</p>
       <div class="dept-apply-actions">
         <a class="apply-action" href="tel:${COLLEGE_FACTS.phone.replace(/\D/g, "")}">${raw(icon("phone"))} โทร ${COLLEGE_FACTS.phone}</a>
@@ -836,9 +838,9 @@ function departmentsHtml() {
       </div>
     </div>`;
   // Each section: an icon + a heading bigger than its content, so the eye knows what to read first.
-  const chips = (emoji, title, list, cls = "") =>
+  const chips = (iconName, title, list, cls = "") =>
     list?.length
-      ? raw(html`<h3 class="dept-section"><span aria-hidden="true">${emoji}</span>${title}</h3><div class="room-chips ${cls}">${list.map((s) => raw(html`<span>${s}</span>`))}</div>`)
+      ? raw(html`<h3 class="dept-section"><span aria-hidden="true">${raw(icon(iconName))}</span>${title}</h3><div class="room-chips ${cls}">${list.map((s) => raw(html`<span>${s}</span>`))}</div>`)
       : "";
   const detail = open
     ? raw(html`<button class="ai-backdrop visible" data-action="department-close" aria-label="ปิดข้อมูลสาขา"></button>
@@ -848,10 +850,10 @@ function departmentsHtml() {
         ${groupOf(open.department) ? raw(html`<span class="dept-group-tag" style="--dept:${accentOf(open.department)}">${groupOf(open.department).label}</span>`) : ""}
         <h2>${open.department.name}</h2>
         ${open.department.description ? raw(html`<p class="dept-description">${open.department.description}</p>`) : ""}
-        ${chips("💼", "จบแล้วทำงานอะไรได้", open.department.careers, "career-chips")}
-        ${chips("🛠️", "ทักษะที่ได้", open.department.skills)}
+        ${chips("briefcase", "จบแล้วทำงานอะไรได้", open.department.careers, "career-chips")}
+        ${chips("hammer", "ทักษะที่ได้", open.department.skills)}
         ${open.department.programmes ? raw(programmeBlock(open.department)) : ""}
-        ${chips("🎉", "กิจกรรม", open.department.activities)}
+        ${chips("party", "กิจกรรม", open.department.activities)}
         ${open.building
           ? raw(html`<button class="route-button" data-action="department-show" data-id="${open.building.id}">${raw(icon("pin"))} ดูที่ตั้ง ${open.building.shortName || open.building.name}${floorKnown(open.department, open.building) ? ` ชั้น ${open.department.floor}` : ""}</button>`)
           : ""}
@@ -867,10 +869,10 @@ function departmentsHtml() {
     </div>
     <p class="page-intro">สำรวจหลักสูตรสายอาชีพที่ตอบโจทย์อนาคต พร้อมห้องปฏิบัติการและอุปกรณ์จริง</p>
     <button class="dept-quiz-cta" data-action="dept-quiz">
-      <span class="quiz-cta-icons" aria-hidden="true"><i>🔧</i><i>💻</i><i>🍳</i><i>⚡</i><i>🎨</i></span>
+      <span class="quiz-cta-icons" aria-hidden="true">${raw(["wrench", "laptop", "chef", "bolt", "palette"].map((n) => `<i>${icon(n)}</i>`).join(""))}</span>
       <img src="/mascots/search.webp" alt="" aria-hidden="true" />
-      <span class="quiz-cta-text"><em>🎮 เกมทายสาขา</em><strong>สาขาไหนใช่ตัวคุณ?</strong><small>ตอบ ${DEPARTMENT_QUIZ.length} ข้อ ใช้เวลาไม่ถึง 1 นาที แล้วลุ้นผลกับน้องปลาทู</small></span>
-      <span class="quiz-cta-play">เริ่มเล่น ▶</span>
+      <span class="quiz-cta-text"><em>${raw(icon("gamepad"))} เกมทายสาขา</em><strong>สาขาไหนใช่ตัวคุณ?</strong><small>ตอบ ${DEPARTMENT_QUIZ.length} ข้อ ใช้เวลาไม่ถึง 1 นาที แล้วลุ้นผลกับน้องปลาทู</small></span>
+      <span class="quiz-cta-play">เริ่มเล่น ${raw(icon("play"))}</span>
     </button>
     ${filterBar}
     <div class="department-grid">${visible.map(card)}</div>
@@ -886,7 +888,7 @@ function attractHtml() {
   return html`<button type="button" class="attract" data-action="wake" aria-label="แตะหน้าจอเพื่อเริ่มใช้งาน">
     <img class="attract-mascot" src="/mascots/greeting.webp" alt="" />
     <div><h2>สวัสดีค่ะ หนูน้องปลาทู</h2><p>ผู้ช่วยนำทางและประชาสัมพันธ์ ${CAMPUS_OVERVIEW.name}</p></div>
-    <span class="attract-tap">👆 แตะหน้าจอเพื่อเริ่มใช้งาน</span>
+    <span class="attract-tap">${raw(icon("tap"))} แตะหน้าจอเพื่อเริ่มใช้งาน</span>
     <span class="attract-qr"><span class="qr qr-medium" data-qr="${phoneRouteUrl()}" role="img" aria-label="QR เปิดแอปน้องปลาทูบนมือถือ"></span>
       <span><strong>ใช้บนมือถือก็ได้</strong>สแกนเพื่อเปิดแอปน้องปลาทู นำทางด้วย GPS ได้ทั้งวิทยาลัย</span></span>
   </button>`;

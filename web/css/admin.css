@@ -256,3 +256,10 @@ svg { flex: 0 0 auto; }
 
 /* Walkway editor legend: a coloured dot next to dark words (coloured words were hard to read). */
 .legend-dot { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 2px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.25); vertical-align: -1px; }
+
+/* Line icons in place of emoji on the "คำถามที่คนถาม" page */
+.lq-card > span, .lq-badge, .lq-hint, .lq-bar > span { display: inline-flex; align-items: center; gap: 6px; }
+.lq-card > span svg { width: 18px; height: 18px; flex: none; }
+.lq-badge svg { width: 13px; height: 13px; flex: none; }
+.lq-hint svg, .lq-bar > span svg { width: 15px; height: 15px; flex: none; color: var(--muted); }
+.lq-search > svg { width: 18px; height: 18px; flex: none; color: var(--muted); }

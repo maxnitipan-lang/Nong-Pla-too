@@ -50,17 +50,18 @@ const PHASE_TEXT = {
 };
 /** Buttons a reply can show (the server names them; unknown names are ignored). */
 const CHAT_ACTIONS = {
-  "dept-quiz": "🎯 เริ่มเกมเลือกสาขา",
-  "open-departments": "🏫 ดูสาขาวิชาทั้งหมด",
-  "open-news": "📰 ดูข่าวสาร",
-  "open-map": "🗺️ เปิดแผนที่",
+  "dept-quiz": "เริ่มเกมเลือกสาขา",
+  "open-departments": "ดูสาขาวิชาทั้งหมด",
+  "open-news": "ดูข่าวสาร",
+  "open-map": "เปิดแผนที่",
 };
+const CHAT_ACTION_ICONS = { "dept-quiz": "target", "open-departments": "school", "open-news": "news", "open-map": "map" };
 /** The same buttons under an English answer. */
 const CHAT_ACTIONS_EN = {
-  "dept-quiz": "🎯 Start the program quiz",
-  "open-departments": "🏫 See all programs",
-  "open-news": "📰 See the news",
-  "open-map": "🗺️ Open the map",
+  "dept-quiz": "Start the program quiz",
+  "open-departments": "See all programs",
+  "open-news": "See the news",
+  "open-map": "Open the map",
 };
 // v2: the voice defaults to "auto" (a natural device voice if there is one, else the AI voice).
 const SETTINGS_KEY = "nong-platoo-voice-settings-v2";
@@ -594,10 +595,10 @@ export class PlatooChat {
         ? ""
         : m.rated
           ? raw(html`<span class="rate-thanks">${en ? (m.rated === "good" ? "Thanks! 😊" : "Thanks — a teacher will check this answer") : this.say(m.rated === "good" ? "ขอบคุณค่ะ 😊" : "ขอบคุณค่ะ ครูจะตรวจคำตอบนี้ให้")}</span>`)
-          : raw(html`<button type="button" class="rate-btn" data-chat="rate" data-good="1" data-index="${index}" aria-label="${en ? "Helpful" : "คำตอบนี้มีประโยชน์"}">👍</button><button type="button" class="rate-btn" data-chat="rate" data-good="0" data-index="${index}" aria-label="${en ? "Not right" : "คำตอบนี้ไม่ถูก"}">👎</button>`);
+          : raw(html`<button type="button" class="rate-btn" data-chat="rate" data-good="1" data-index="${index}" aria-label="${en ? "Helpful" : "คำตอบนี้มีประโยชน์"}">${raw(icon("thumbsup"))}</button><button type="button" class="rate-btn" data-chat="rate" data-good="0" data-index="${index}" aria-label="${en ? "Not right" : "คำตอบนี้ไม่ถูก"}">${raw(icon("thumbsdown"))}</button>`);
       const tools = again || rate ? raw(html`<div class="message-tools">${again}${rate}</div>`) : "";
       return html`<div class="message-row bot"><img class="message-mascot" src="/mascots/greeting-small.webp" alt="" aria-hidden="true" />
-        <div class="message bot" lang="${en ? "en" : "th"}">${raw(renderMarkdown(this.say(m.content)))}${m.action ? raw(html`<button type="button" class="chat-action" data-chat="action" data-name="${m.action}">${(en ? CHAT_ACTIONS_EN : CHAT_ACTIONS)[m.action]} ${raw(icon("arrow"))}</button>`) : ""}${tools}</div></div>`;
+        <div class="message bot" lang="${en ? "en" : "th"}">${raw(renderMarkdown(this.say(m.content)))}${m.action ? raw(html`<button type="button" class="chat-action" data-chat="action" data-name="${m.action}">${raw(icon(CHAT_ACTION_ICONS[m.action]))} ${(en ? CHAT_ACTIONS_EN : CHAT_ACTIONS)[m.action]} ${raw(icon("arrow"))}</button>`) : ""}${tools}</div></div>`;
     });
     const interim = s.phase === "listening" && s.interim ? html`<div class="message-row user"><div class="message user interim">${s.interim}…</div></div>` : "";
     return `<p class="chat-date">วันนี้</p>${rows.join("")}${interim}`;
