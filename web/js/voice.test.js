@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cleanForSpeech } from "./voice.js";
 
 describe("cleanForSpeech", () => {
@@ -42,5 +42,24 @@ describe("isFemaleVoice", () => {
     // Phones often name the voice without a gender: Thai device voices are female.
     for (const name of ["ภาษาไทย ประเทศไทย", "th-th-x-thd-network", "Thai Thailand"]) expect(isFemaleVoice({ name })).toBe(true);
     expect(isFemaleVoice(null)).toBe(true);
+  });
+});
+
+describe("device voice choice", () => {
+  it("picks a woman's voice first, in Thai and in English", async () => {
+    const voices = [
+      { name: "Microsoft Niwat Online (Natural) - Thai (Thailand)", lang: "th-TH", localService: false },
+      { name: "Microsoft Premwadee Online (Natural) - Thai (Thailand)", lang: "th-TH", localService: false },
+      { name: "Microsoft Guy Online (Natural) - English (United States)", lang: "en-US", localService: false },
+      { name: "Microsoft Aria Online (Natural) - English (United States)", lang: "en-US", localService: false },
+    ];
+    vi.stubGlobal("window", { speechSynthesis: { getVoices: () => voices } });
+    try {
+      const { thaiDeviceVoices, englishDeviceVoice } = await import("./voice.js");
+      expect(thaiDeviceVoices()[0].name).toContain("Premwadee");
+      expect(englishDeviceVoice().name).toContain("Aria");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

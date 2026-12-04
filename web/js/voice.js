@@ -151,7 +151,7 @@ export function stopSpeaking() {
   if (typeof window !== "undefined") window.speechSynthesis?.cancel();
 }
 
-/** Thai voices installed on this device, best first (male first — the persona says "ผม"). */
+/** Thai voices installed on this device, best first (female first — Nong Platoo is a girl and says "ค่ะ"). */
 export function thaiDeviceVoices() {
   if (typeof window === "undefined" || !window.speechSynthesis) return [];
   const score = v => {
@@ -162,7 +162,8 @@ export function thaiDeviceVoices() {
     if (/natural|neural|premium|enhanced/.test(n)) s += 8;
     else if (/google/.test(n)) s += 6;
     else if (/online/.test(n)) s += 5;
-    if (/niwat|male|ชาย/.test(n)) s += 2; // the persona says "ผม"
+    // A woman's voice, like her AI voice (Aoede) and the "ค่ะ" on screen — Premwadee before Niwat.
+    if (isFemaleVoice(v)) s += 4;
     if (!v.localService) s += 1;
     return s;
   };
@@ -205,7 +206,7 @@ function voicesReady() {
 
 /**
  * A clear English voice for English answers (a Thai voice reading English is hard to understand).
- * Natural voices first, male ones next ("Nong Platoo" is a boy), US/UK accents before others.
+ * Natural voices first, female ones next (Nong Platoo is a girl), US/UK accents before others.
  */
 export function englishDeviceVoice() {
   if (typeof window === "undefined" || !window.speechSynthesis) return null;
@@ -216,7 +217,8 @@ export function englishDeviceVoice() {
     else if (/google/.test(n)) s += 6;
     else if (/online/.test(n)) s += 5;
     if (/multilingual/.test(n)) s += 1;
-    if (/\b(guy|andrew|brian|christopher|eric|roger|steffan|ryan|thomas|david|daniel|alex|fred|aaron|male)\b/.test(n)) s += 3;
+    if (/\b(aria|jenny|ava|emma|michelle|sonia|libby|natasha|samantha|zira|hazel|susan|karen|moira|tessa|female)\b/.test(n)) s += 3;
+    else if (/\b(guy|andrew|brian|christopher|eric|roger|steffan|ryan|thomas|david|daniel|alex|fred|aaron|male)\b/.test(n)) s -= 2;
     if (/^en[-_](us|gb)/i.test(v.lang)) s += 2;
     return s;
   };
@@ -236,9 +238,9 @@ function speakOnDevice(text, rate, onStart) {
     // Thai answers: the Thai voice. English answers: a clear English voice.
     const english = isEnglishText(text);
     const voice = (english && englishDeviceVoice()) || thaiDeviceVoices()[0];
-    // ครับ or ค่ะ is decided here, once the voice that will actually speak is known
-    // (the voice list can load after the reply arrived). Answers are written with ครับ / ผม.
-    if (!english) text = forVoice(text, isFemaleVoice(voice));
+    // Always ค่ะ / หนู, like the screen and her AI voice — even when the only Thai voice on this
+    // device is a man's (Niwat). Answers are written with ครับ / ผม and turned here.
+    if (!english) text = forVoice(text, true);
     window.speechSynthesis.cancel();
     let first = true;
     for (const piece of chunk(text)) {

@@ -328,9 +328,10 @@ export function registerVoiceRoutes(app) {
   // Make the common phrases' voice in the background shortly after start-up (not in tests).
   if (process.env.NODE_ENV !== "test" && !process.env.VITEST) setTimeout(() => void warmVoiceCache().catch(() => undefined), 15_000).unref?.();
   app.get("/api/voice/status", (_req, res) => {
-    // While the quota is used up, tell browsers to use their own voice (no failed requests, no wait).
-    // ai = the server can speak; stt = the server can listen (Gemini key), for browsers without recognition.
-    res.json({ ai: isVoiceConfigured() && !aiVoicePaused(), stt: API_KEY.length > 0 });
+    // ai = the server can speak. It stays true while the quota is used up: clips already in the
+    // database keep playing, and a new sentence gets a quick 503 so the browser uses its own voice.
+    // paused = no new clips can be made right now. stt = the server can listen (Gemini key).
+    res.json({ ai: isVoiceConfigured(), paused: aiVoicePaused(), stt: API_KEY.length > 0 });
   });
 
   app.post("/api/voice/tts", async (req, res) => {
