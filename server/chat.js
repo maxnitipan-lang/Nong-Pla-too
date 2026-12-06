@@ -25,6 +25,7 @@ import { staffLines } from "../shared/staffDirectory.js";
 import { clearStoredAnswers, countAiUse, getStoredAnswer, storeAnswer } from "./aiStore.js";
 import { getCampusBuildings, getCampusNews, getCampusSettings } from "./db.js";
 import { geminiHeaders, geminiOrigin } from "./geminiProxy.js";
+import { asksAboutPlace, cleanPosition, describePlace, usableSpot, whereAmIAnswer } from "./userPlace.js";
 
 /** The words the browser will ask the AI voice for (chat.js speakReply → voice.js speak), made in advance. */
 const replySpeech = (reply) => spokenText(voiceSummary(reply, 450, isEnglishText(reply)));
@@ -284,6 +285,8 @@ const aiCache = new Map(); // key → { question, digits, answer, at }
 const FOLLOW_UP = /^(แล้ว|และ|ส่วน)|ล่ะ|อันนั้น|อันนี้|ที่ว่า|ข้างบน|เมื่อกี้|นั้น(ล่ะ|หรือ)|มันคือ/;
 
 function cacheSlot(history, options) {
+  // An answer worked out from where the visitor stands is for them only.
+  if (options.position) return null;
   const users = history.filter(m => m.role === "user");
   const question = users.at(-1)?.content?.trim() ?? "";
   if (question.length < 4 || (users.length > 1 && FOLLOW_UP.test(question))) return null;
@@ -390,6 +393,20 @@ export async function askCampusChat(history, options = {}) {
     options = { ...options, correcting: true };
     void markDisputed(asked.at(-2)?.content, lang, lastQuestion);
   }
+  // The phone's GPS only matters for questions about places ("ห้องน้ำใกล้สุด", "ไปตึก 5"); other
+  // questions are answered (and remembered) as if it were not sent.
+  const position = !options.atKiosk && asksAboutPlace(lastQuestion) ? cleanPosition(options.position) : null;
+  options = { ...options, position };
+  // "ตอนนี้ฉันอยู่ตรงไหน": worked out from the GPS (or the kiosk's spot) — no AI, never recorded or remembered.
+  if (!options.correcting) {
+    try {
+      const [buildings, settings] = await Promise.all([getCampusBuildings(), getCampusSettings()]);
+      const here = whereAmIAnswer(lastQuestion, buildings, { position, kiosk: options.atKiosk ? settings.kiosk : null, en: lang === "en", atKiosk: options.atKiosk });
+      if (here) return here;
+    } catch (error) {
+      console.warn("[Chat] where-am-I failed:", error instanceof Error ? error.message : error);
+    }
+  }
   try {
     const slot = options.correcting ? null : cacheSlot(history, options);
     const remembered = cachedAnswer(slot) ?? (await storedAnswer(slot));
@@ -411,7 +428,9 @@ export async function askCampusChat(history, options = {}) {
     // only make sense with the conversation, so they are not recorded on their own.
     // Answers that talk about "this kiosk" depend on where it stands, so they are not reused.
     if (!options.correcting && (asked.length === 1 || !FOLLOW_UP.test(lastQuestion))) {
-      const kioskOnly = options.atKiosk && /ตู้|kiosk|from here/i.test(answer.reply);
+      const kioskOnly =
+        (options.atKiosk && /ตู้|kiosk|from here/i.test(answer.reply)) ||
+        (Boolean(options.position) && /เมตร|จุดนี้|คุณอยู่|ใกล้คุณ|from here|you are|metres|meters|\d\s?m\b/i.test(answer.reply));
       void recordQuestion(lastQuestion, kioskOnly ? { ...answer, source: "ai-kiosk" } : answer, lang, answer.source === "ai" && !kioskOnly
         // A new AI answer: ask once more, on its own, to check it before an admin sees it.
         ? () => answerChat([{ role: "user", content: lastQuestion }], { lang: options.lang, atKiosk: options.atKiosk })
@@ -440,6 +459,16 @@ export async function askCampusChat(history, options = {}) {
   }
 }
 
+/** The visitor's GPS spot for the AI: "ห่างจากจุดนี้" in the building list is then from them. */
+function userSpotText(place, en) {
+  const accuracy = place.accuracyM != null ? ` (GPS คลาดเคลื่อนได้ประมาณ ${place.accuracyM} เมตร)` : "";
+  return (
+    `\n\nตำแหน่งของผู้ใช้ตอนนี้ จาก GPS มือถือ${accuracy}: ${describePlace(place, { en: false })}` +
+    `\nระยะ "ห่างจากจุดนี้" ในรายการอาคารด้านบนคือระยะจากตัวผู้ใช้ ใช้ตอบเรื่องระยะทาง ทิศ หรือที่ที่ใกล้ที่สุด และพูดว่า "จากจุดที่คุณอยู่"` +
+    (en ? " (in English: \"from where you are\")" : "")
+  );
+}
+
 async function answerChat(history, options) {
   // "g[njv" = "เบื่อ" typed with the keyboard on English: answer the Thai, and say so.
   const lastIndex = history.findLastIndex(m => m.role === "user");
@@ -456,7 +485,9 @@ ${answer.reply}` };
   // Greetings, common and off-topic questions, "where is X": answer from the
   // ready-made set — instant, and no AI tokens spent.
   const lastUser = history.filter(m => m.role === "user").at(-1)?.content ?? "";
-  const kiosk = options.atKiosk ? settings.kiosk : null;
+  // "Here": the kiosk's spot, or the phone's GPS when it is on campus (distances are then from the visitor).
+  const spot = options.atKiosk || !options.position ? null : usableSpot(options.position, buildings);
+  const kiosk = options.atKiosk ? settings.kiosk : spot && { lat: spot.lat, lng: spot.lng };
   // An answer an admin approved for this question comes first, even before the ready answers
   // (the admin may have written a better one). No AI tokens.
   const learned = options.correcting ? null : await learnedAnswer(lastUser, options.lang === "en" ? "en" : "th").catch(() => null);
@@ -494,7 +525,7 @@ ${answer.reply}` };
 
   const payload = {
     messages: [
-      { role: "system", content: buildSystemPrompt(buildings, news, settings, options.spoken, kiosk, turns.some(m => m.role === "user" && ABOUT_PEOPLE.test(m.content)), knowledge) + notesText + (options.correcting && !options.drafting ? CORRECTION_RULE : "") + (options.lang === "en" ? ENGLISH_RULE : "") },
+      { role: "system", content: buildSystemPrompt(buildings, news, settings, options.spoken, kiosk, turns.some(m => m.role === "user" && ABOUT_PEOPLE.test(m.content)), knowledge) + notesText + (spot ? userSpotText(spot.place, options.lang === "en") : "") + (options.correcting && !options.drafting ? CORRECTION_RULE : "") + (options.lang === "en" ? ENGLISH_RULE : "") },
       ...turns,
     ],
     temperature: 0.3,

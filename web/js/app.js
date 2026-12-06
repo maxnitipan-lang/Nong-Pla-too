@@ -230,6 +230,14 @@ function runChatAction(name) {
   } else if (name === "open-departments") go("departments");
   else if (name === "open-news") go("news");
   else if (name === "open-map") go("map");
+  else if (name === "enable-gps") enableGps();
+}
+
+/** The phone's GPS for a chat question: only a recent fix, only when the visitor turned location on. */
+function chatPosition() {
+  const fix = state.liveFix;
+  if (KIOSK || !state.gpsOn || !fix || Date.now() - (fix.at ?? 0) > 2 * 60_000) return null;
+  return { lat: fix.lat, lng: fix.lng, accuracy: Math.round(fix.accuracy ?? 0) };
 }
 
 function chromeHtml() {
@@ -967,7 +975,7 @@ function startGpsWatch() {
   watchId = navigator.geolocation.watchPosition(
     ({ coords }) => {
       state.gpsError = null;
-      state.liveFix = { lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy };
+      state.liveFix = { lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy, at: Date.now() };
       refresh();
     },
     (e) => {
@@ -1299,7 +1307,7 @@ async function start() {
   render();
   introduceFloatingButton();
   // The chat panel lives outside #app, so re-drawing the screens never resets the conversation.
-  createChat({ atKiosk: KIOSK, onShowRoute: (id, lang) => startNavigation(id, lang), onOpenMap: () => go("map"), onAction: runChatAction });
+  createChat({ atKiosk: KIOSK, onShowRoute: (id, lang) => startNavigation(id, lang), onOpenMap: () => go("map"), onAction: runChatAction, getPosition: chatPosition });
   armIdle();
   startGpsWatch();
   if (params.get("voice") === "1") setTimeout(() => openChat(true), 600);

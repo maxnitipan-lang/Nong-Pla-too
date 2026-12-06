@@ -207,11 +207,15 @@ export const appRouter = router({
           aiVoice: z.boolean().optional(),
           /** New (optional): "en" = the visitor uses the English version → reply in English. */
           lang: z.enum(["th", "en"]).optional(),
+          /** New (optional): the phone's GPS, sent only when the visitor turned location on. Not stored. */
+          position: z
+            .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy: z.number().min(0).max(1_000_000).optional() })
+            .optional(),
         })
       )
       .mutation(async ({ input }) => {
         try {
-          return await askCampusChat(input.messages, { spoken: input.spoken, atKiosk: input.atKiosk, aiVoice: input.aiVoice, lang: input.lang });
+          return await askCampusChat(input.messages, { spoken: input.spoken, atKiosk: input.atKiosk, aiVoice: input.aiVoice, lang: input.lang, position: input.position });
         } catch (error) {
           throw new TRPCError({
             code: "INTERNAL_SERVER_ERROR",

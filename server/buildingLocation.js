@@ -19,13 +19,13 @@ const COMPASS = [
   "ทิศตะวันตกเฉียงเหนือ",
 ];
 
-function pointOf(building) {
+export function pointOf(building) {
   const lat = Number(building.latitude);
   const lng = Number(building.longitude);
   return building.latitude && building.longitude && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
 }
 
-function distanceM(a, b) {
+export function distanceM(a, b) {
   const rad = Math.PI / 180;
   const dLat = (b.lat - a.lat) * rad;
   const dLng = (b.lng - a.lng) * rad;
@@ -34,7 +34,7 @@ function distanceM(a, b) {
 }
 
 /** Compass direction of `to` as seen from `from`. */
-function compass(from, to) {
+export function compass(from, to) {
   const rad = Math.PI / 180;
   const y = Math.sin((to.lng - from.lng) * rad) * Math.cos(to.lat * rad);
   const x =
@@ -45,11 +45,11 @@ function compass(from, to) {
 }
 
 /** Rounded to a distance people can picture: 10 m steps, 50 m steps past 200 m. */
-function roundM(m) {
+export function roundM(m) {
   return m > 200 ? Math.round(m / 50) * 50 : Math.max(10, Math.round(m / 10) * 10);
 }
 
-function campusCentre(points) {
+export function campusCentre(points) {
   return {
     lat: points.reduce((s, p) => s + p.lat, 0) / points.length,
     lng: points.reduce((s, p) => s + p.lng, 0) / points.length,

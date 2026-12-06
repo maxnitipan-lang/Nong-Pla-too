@@ -54,14 +54,16 @@ const CHAT_ACTIONS = {
   "open-departments": "ดูสาขาวิชาทั้งหมด",
   "open-news": "ดูข่าวสาร",
   "open-map": "เปิดแผนที่",
+  "enable-gps": "เปิดตำแหน่ง (GPS)",
 };
-const CHAT_ACTION_ICONS = { "dept-quiz": "target", "open-departments": "school", "open-news": "news", "open-map": "map" };
+const CHAT_ACTION_ICONS = { "dept-quiz": "target", "open-departments": "school", "open-news": "news", "open-map": "map", "enable-gps": "pin" };
 /** The same buttons under an English answer. */
 const CHAT_ACTIONS_EN = {
   "dept-quiz": "Start the program quiz",
   "open-departments": "See all programs",
   "open-news": "See the news",
   "open-map": "Open the map",
+  "enable-gps": "Turn on location",
 };
 // v2: the voice defaults to "auto" (a natural device voice if there is one, else the AI voice).
 const SETTINGS_KEY = "nong-platoo-voice-settings-v2";
@@ -102,8 +104,9 @@ export class PlatooChat {
    * @param {(id:string)=>void} [options.onShowRoute]  the bot decided to show a walking route
    * @param {()=>void} [options.onOpenMap]  "เปิดแผนที่วิทยาลัย" button
    */
-  constructor(root, { atKiosk = false, onShowRoute, onOpenMap, onAction } = {}) {
+  constructor(root, { atKiosk = false, onShowRoute, onOpenMap, onAction, getPosition } = {}) {
     this.atKiosk = atKiosk;
+    this.getPosition = getPosition; // the phone's GPS fix when location is on, else null (sent with questions)
     this.onShowRoute = onShowRoute;
     this.onAction = onAction; // a button under a reply, e.g. open the department quiz
     this.onOpenMap = onOpenMap;
@@ -264,6 +267,8 @@ export class PlatooChat {
           messages: history,
           spoken: fromVoice || undefined,
           atKiosk: this.atKiosk || undefined,
+          // "ตอนนี้ฉันอยู่ตรงไหน" and "ห้องน้ำใกล้สุด": only when the visitor turned location on.
+          position: (!this.atKiosk && this.getPosition?.()) || undefined,
           // Tell the server to start making the AI voice for the answer straight away.
           aiVoice: (this.s.settings.speakReplies && this.engine === "ai") || undefined,
         },
