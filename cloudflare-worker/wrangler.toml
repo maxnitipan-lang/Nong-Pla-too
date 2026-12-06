@@ -1,0 +1,8 @@
+name = "gemini-proxy"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+
+# Run near AWS us-east-1 (Virginia, US) instead of the data centre nearest the caller:
+# Render Singapore's own IP is what Google blocked, so the request must leave from the US.
+[placement]
+region = "aws:us-east-1"

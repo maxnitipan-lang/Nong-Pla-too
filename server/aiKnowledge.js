@@ -12,6 +12,7 @@ import { getDb } from "./db.js";
 import { ADMISSION_2570_SOURCE, admissionLines } from "../shared/data/admission2570.js";
 import { apiKeysFrom } from "./chat.js";
 import { thaiDay } from "./aiStore.js";
+import { geminiHeaders, geminiOrigin } from "./geminiProxy.js";
 
 export const KNOWLEDGE_CATEGORIES = ["รับสมัคร", "การเรียน", "กิจกรรม", "บริการ", "ทั่วไป"];
 /** The whole prompt stays small: items past this many characters are cut (the admin sees a warning). */
@@ -149,9 +150,9 @@ export async function readPdf(base64, model = process.env.CHAT_MODEL || "gemini-
   if (!keys.length) throw new Error("ยังไม่ได้ตั้งค่า GEMINI_API_KEY");
   let lastError = "";
   for (const key of keys) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    const res = await fetch(`${geminiOrigin()}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      headers: { "Content-Type": "application/json", ...geminiHeaders(), "x-goog-api-key": key },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ inline_data: { mime_type: "application/pdf", data: base64 } }, { text: PDF_PROMPT }] }],
         generationConfig: { temperature: 0.1, responseMimeType: "application/json" },

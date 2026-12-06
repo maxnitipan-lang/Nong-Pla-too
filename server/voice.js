@@ -30,9 +30,10 @@ import express from "express";
 import { allow } from "./rateLimit.js";
 import { forVoice } from "../shared/politeness.js";
 import { loadSpeech, saveSpeech } from "./ttsStore.js";
+import { geminiHeaders, geminiOrigin } from "./geminiProxy.js";
 
 const API_KEY = process.env.GEMINI_API_KEY || process.env.CHAT_API_KEY || "";
-const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
+const API_BASE = `${geminiOrigin()}/v1beta`;
 const TTS_MODEL = process.env.TTS_MODEL || "gemini-3.8-flash-tts";
 const TTS_VOICE = process.env.TTS_VOICE || "Aoede";
 const STT_MODEL = process.env.STT_MODEL || process.env.CHAT_MODEL || "gemini-3.5-flash-lite";
@@ -104,7 +105,7 @@ function findAudio(node) {
 async function postJson(url, body, timeoutMs) {
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": API_KEY },
+    headers: { "Content-Type": "application/json", ...geminiHeaders(), "x-goog-api-key": API_KEY },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   });

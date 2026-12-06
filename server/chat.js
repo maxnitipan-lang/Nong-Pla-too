@@ -24,11 +24,14 @@ import { knowledgeLines } from "./aiKnowledge.js";
 import { staffLines } from "../shared/staffDirectory.js";
 import { clearStoredAnswers, countAiUse, getStoredAnswer, storeAnswer } from "./aiStore.js";
 import { getCampusBuildings, getCampusNews, getCampusSettings } from "./db.js";
+import { geminiHeaders, geminiOrigin } from "./geminiProxy.js";
 
 /** The words the browser will ask the AI voice for (chat.js speakReply → voice.js speak), made in advance. */
 const replySpeech = (reply) => spokenText(voiceSummary(reply, 450, isEnglishText(reply)));
 
-const CHAT_BASE_URL = process.env.CHAT_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai";
+const CHAT_BASE_URL = process.env.CHAT_BASE_URL || `${geminiOrigin()}/v1beta/openai`;
+/** Worker secret header — only for Gemini, never sent to another provider set in CHAT_BASE_URL. */
+const PROXY_HEADERS = process.env.CHAT_BASE_URL ? {} : geminiHeaders();
 // A pinned flash-lite model: generous free-tier quota AND consistently fast
 // (~3-5s). The "-latest" alias has been resolving to a build that takes
 // 30-60s per reply, which makes the chat look hung.
@@ -539,6 +542,7 @@ ${answer.reply}` };
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...PROXY_HEADERS,
           Authorization: `Bearer ${CHAT_API_KEYS[attempt.keyIndex] ?? CHAT_API_KEY}`,
         },
         body: JSON.stringify({ ...payload, model }),
