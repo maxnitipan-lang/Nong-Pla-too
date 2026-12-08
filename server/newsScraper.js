@@ -7,6 +7,7 @@
 
 import * as cheerio from "cheerio";
 import { upsertCampusNews } from "./db.js";
+import { newsPhoto } from "../shared/newsImage.js";
 
 const SITE_BASE = "https://www.sstc.ac.th/";
 const NEWSLETTER_LIST_URL = "https://www.sstc.ac.th/news_325_1";
@@ -68,7 +69,7 @@ async function scrapeList({ listUrl, section, tag, limit, keep = () => true }) {
     const imgSrc = ($img.attr("data-src") || $img.attr("src") || "").trim();
     let imageUrl = "";
     try {
-      if (imgSrc) imageUrl = new URL(imgSrc, SITE_BASE).href;
+      if (imgSrc) imageUrl = newsPhoto(new URL(imgSrc, SITE_BASE).href);
     } catch {
       imageUrl = "";
     }

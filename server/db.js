@@ -4,6 +4,7 @@ import { CAMPUS_BUILDINGS, CAMPUS_NEWS, CAMPUS_SETTINGS_DEFAULTS } from "../shar
 import { campusBuildings, campusNews, siteSettings, users, walkNetworks } from "../drizzle/schema.js";
 import DEFAULT_WALK_NETWORK from "../shared/data/campusWalkNetwork.json" with { type: "json" };
 import { shortThaiYear } from "../shared/adminSchemas.js";
+import { newsPhoto } from "../shared/newsImage.js";
 import { ENV } from "./_core/env.js";
 import { LOCAL_PREFIX, hashPassword, isLocalAccount, usernameToOpenId } from "./_core/localAccounts.js";
 
@@ -283,7 +284,8 @@ function rowToNews(row) {
     time: row.timeLabel,
     accent: row.accent,
     link: row.link ?? "",
-    image: row.imageUrl ?? "",
+    // The college site's "no picture" image or a PDF link → no photo (Nong Platoo is shown instead).
+    image: newsPhoto(row.imageUrl),
     source: row.source ?? "",
   };
 }
