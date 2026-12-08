@@ -750,8 +750,13 @@ const floorKnown = (d, b) => Boolean(d?.floor) && ((b?.floorsDetail?.length ?? 0
 
 /** "คุณคือน้องปลาทูสาขาไหน?": the department game (logic in /shared/departmentQuiz.js). */
 const QUIZ_KEYS = ["ก", "ข", "ค", "ง", "จ", "ฉ", "ช", "ซ"];
+/** Phones can't open a kiosk's own localhost / LAN address, so a
+ * kiosk running locally puts the public site in its QR. The result lives in the link, so nothing else is needed. */
+const PUBLIC_SITE = "https://nong-pla-too.onrender.com";
+const isLocalHost = (h) => h === "localhost" || h === "[::1]" || h.endsWith(".local") || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
+const shareOrigin = () => (isLocalHost(window.location.hostname) ? PUBLIC_SITE : window.location.origin);
 /** Link to a result; `card` opens straight on the card picture to save (the kiosk QR). */
-const quizResultUrl = (result, card = false) => `${window.location.origin}/app?pq=${quizResultCode(result)}${card ? "&card=1" : ""}&openExternalBrowser=1`;
+const quizResultUrl = (result, card = false) => `${shareOrigin()}/app?pq=${quizResultCode(result)}${card ? "&card=1" : ""}&openExternalBrowser=1`;
 /** The finished result on screen, or null. */
 function currentQuizResult() {
   const quiz = state.deptQuiz;
