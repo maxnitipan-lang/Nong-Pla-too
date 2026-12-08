@@ -107,7 +107,8 @@ export const newsInputSchema = z.object({
     .string()
     .trim()
     .max(500)
-    .refine(v => v === "" || /^https?:\/\//.test(v), "ต้องเป็นลิงก์รูปภาพ http(s)")
+    // A link, or a picture uploaded in admin (/api/images/…).
+    .refine(v => v === "" || /^https?:\/\//.test(v) || /^\/(?!\/)/.test(v), "ต้องเป็นลิงก์รูปภาพ http(s) หรือรูปที่อัปโหลด")
     .default(""),
   source: z.string().trim().max(80).default(""),
   published: z.boolean().default(true),

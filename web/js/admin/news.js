@@ -2,6 +2,7 @@
 
 import { newsInputSchema } from "/shared/adminSchemas.js";
 import { apiGet, apiPost } from "../api.js";
+import { prepareImage } from "./imageUpload.js";
 import { confirmDialog, field, html, icon, linkColorFields, openDialog, raw, readForm, toast, toastError, validate } from "./ui.js";
 
 const EMPTY = { id: "", tag: "", title: "", excerpt: "", date: "", time: "", accent: "#3c8f8d", link: "", image: "", source: "", published: true, sortOrder: 0 };
@@ -60,13 +61,23 @@ export async function render(page, { canEdit }) {
           ${raw(field({ label: "เวลา / สถานะ", name: "timeLabel", value: n.time, placeholder: "09:00–15:30 น." }))}
         </div>
         ${raw(field({ label: "ลิงก์ข่าว (ไม่บังคับ)", name: "link", value: n.link, hint: "คลิกการ์ดข่าวแล้วเปิดหน้านี้", placeholder: "https://www.sstc.ac.th/news-detail_325_..." }))}
-        ${raw(field({ label: "ลิงก์รูปภาพ (ไม่บังคับ)", name: "imageUrl", value: n.image, placeholder: "https://..." }))}
+        <div class="news-photo-field">
+          ${raw(field({ label: "รูปข่าว (ไม่บังคับ)", name: "imageUrl", value: n.image, placeholder: "https://... หรือกดอัปโหลด", hint: "ไม่ใส่รูป = หน้าเว็บทำภาพปกจากหัวข้อข่าวให้เอง · รูปที่ใส่เองจะไม่ถูกเขียนทับตอนดึงข่าวจากเว็บวิทยาลัย" }))}
+          <div class="news-photo-actions">
+            <img class="news-photo-preview" alt="" ${n.image ? raw(html`src="${n.image}"`) : raw("hidden")} />
+            <button type="button" class="btn outline small" data-news-photo="upload">${raw(icon("upload"))} อัปโหลดรูป</button>
+            <button type="button" class="btn outline small" data-news-photo="clear" ${n.image ? "" : raw("hidden")}>${raw(icon("trash"))} เอารูปออก</button>
+          </div>
+        </div>
         <div class="grid2">
           ${raw(field({ label: "สีเน้น", name: "accent", value: n.accent, type: "color" }))}
           ${raw(field({ label: "ลำดับการแสดง", name: "sortOrder", value: n.sortOrder, type: "number", attrs: 'min="0"' }))}
         </div>
         ${raw(field({ label: "การเผยแพร่", name: "published", value: n.published, type: "checkbox", placeholder: "เผยแพร่บนหน้าเว็บ (ไม่ติ๊ก = เก็บเป็นฉบับร่าง)" }))}`,
-      onOpen: linkColorFields,
+      onOpen: (root) => {
+        linkColorFields(root);
+        wirePhotoField(root);
+      },
       onConfirm: async (root) => {
         const values = readForm(root, ["id", "tag", "title", "excerpt", "dateLabel", "timeLabel", "link", "imageUrl", "accent", "sortOrder", "published"]);
         const input = validate(newsInputSchema, { ...values, id: values.id.trim(), source: n.source ?? "" });
@@ -110,4 +121,46 @@ export async function render(page, { canEdit }) {
   });
 
   await draw();
+}
+
+/** The photo field in the news dialog: upload (shrunk in the browser first), preview, remove. */
+function wirePhotoField(root) {
+  const input = root.querySelector('[name="imageUrl"]');
+  const preview = root.querySelector(".news-photo-preview");
+  const clear = root.querySelector('[data-news-photo="clear"]');
+  if (!input || !preview) return;
+  const show = () => {
+    const url = input.value.trim();
+    preview.hidden = !url;
+    if (clear) clear.hidden = !url;
+    if (url) preview.src = url;
+  };
+  input.addEventListener("input", show);
+  clear?.addEventListener("click", () => {
+    input.value = "";
+    show();
+  });
+  root.querySelector('[data-news-photo="upload"]')?.addEventListener("click", (e) => {
+    const button = e.currentTarget;
+    const picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = "image/png,image/jpeg,image/webp";
+    picker.onchange = async () => {
+      const file = picker.files?.[0];
+      if (!file) return;
+      button.disabled = true;
+      try {
+        const dataUrl = await prepareImage(file, "photo");
+        const { url } = await apiPost("admin/images/upload", { dataUrl });
+        input.value = url;
+        show();
+        toast("อัปโหลดรูปแล้ว — อย่าลืมกดบันทึก");
+      } catch (error) {
+        toastError(error);
+      } finally {
+        button.disabled = false;
+      }
+    };
+    picker.click();
+  });
 }

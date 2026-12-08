@@ -157,7 +157,8 @@ export async function scrapeCollegeNews(limit = DEFAULT_LIMIT) {
 export async function syncCollegeNews() {
   const items = await scrapeCollegeNews();
   for (const item of items) {
-    await upsertCampusNews(item);
+    // A photo an admin added to the card stays (the college site often has none).
+    await upsertCampusNews(item, { keepAdminImage: true });
   }
   return { imported: items.length };
 }

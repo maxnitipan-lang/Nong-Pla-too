@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { CAMPUS_BUILDINGS, CAMPUS_NEWS, CAMPUS_SETTINGS_DEFAULTS } from "../shared/campus.js";
 import { campusBuildings, campusNews, siteSettings, users, walkNetworks } from "../drizzle/schema.js";
@@ -349,7 +349,12 @@ export async function listCampusNewsAdmin() {
   }));
 }
 
-export async function upsertCampusNews(input) {
+/**
+ * Save a news card. keepAdminImage (the college-site sync): a photo an admin put on the card
+ * (uploaded, or a link to anywhere but the college site) is kept — the sync only fills in or
+ * updates the college site's own photo.
+ */
+export async function upsertCampusNews(input, { keepAdminImage = false } = {}) {
   const db = await requireDb();
   const values = {
     id: input.id,
@@ -366,6 +371,9 @@ export async function upsertCampusNews(input) {
     sortOrder: input.sortOrder,
   };
   const { id: _omit, ...updateSet } = values;
+  if (keepAdminImage) {
+    updateSet.imageUrl = sql`CASE WHEN ${campusNews.imageUrl} <> '' AND ${campusNews.imageUrl} NOT LIKE '%sstc.ac.th%' THEN ${campusNews.imageUrl} ELSE ${values.imageUrl} END`;
+  }
   await db.insert(campusNews).values(values).onDuplicateKeyUpdate({ set: updateSet });
 }
 

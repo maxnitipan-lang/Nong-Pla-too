@@ -557,6 +557,21 @@ const NEWS_KINDS = [
 ];
 const newsKind = (item) => NEWS_KINDS.find((k) => k.match.test(item.title ?? "")) ?? NEWS_KINDS[NEWS_KINDS.length - 1];
 
+/**
+ * A cover for news without a photo (most announcements have none on the college site): the kind,
+ * the subject and the date on the kind's colour, with Nong Platoo. Made in HTML, so it stays sharp.
+ */
+function newsCover(item, size = "") {
+  const kind = newsKind(item);
+  const subject = String(item.title ?? "").replace(/^ประกาศ\s*วิทยาลัยเทคนิคสมุทรสงคราม\s*(เรื่อง\s*)?/, "").trim() || item.title;
+  return html`<span class="news-cover ${size}" style="--kind:${kind.color}" aria-hidden="true">
+    <span class="news-cover-kind">${raw(icon(kind.icon))}${kind.label}</span>
+    <strong class="news-cover-title">${subject}</strong>
+    <small class="news-cover-from">วิทยาลัยเทคนิคสมุทรสงคราม${item.date ? ` · ${item.date}` : ""}</small>
+    <img class="news-cover-mascot" src="/mascots/point.webp" alt="" />
+  </span>`;
+}
+
 const THAI_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 /** "19 ต.ค. 69" (Buddhist year) → Date, or null. */
 function parseThaiDate(text) {
@@ -657,7 +672,7 @@ function newsHtml() {
             // Picture on top, then the badges, title and the first lines of the story.
             html`${item.image
               ? raw(html`<span class="featured-photo"><img src="${item.image}" alt="" /></span>`)
-              : raw('<span class="featured-photo no-photo"><img src="/mascots/jump.webp" alt="" aria-hidden="true" /></span>')}
+              : raw(html`<span class="featured-photo">${raw(newsCover(item))}</span>`)}
             <span class="featured-copy">
               ${raw(badges(item))}
               <h2>${item.title}</h2>
@@ -679,7 +694,7 @@ function newsHtml() {
       "news-card news-card-photo",
       html`<span class="news-thumb">${item.image
         ? raw(html`<img src="${item.image}" alt="" loading="lazy" />`)
-        : raw('<img class="news-thumb-mascot" src="/mascots/point.webp" alt="" aria-hidden="true" />')}</span>
+        : raw(newsCover(item, "small"))}</span>
       <span class="news-card-body">${raw(badges(item))}<h3>${item.title}</h3>${item.excerpt ? raw(html`<p class="news-excerpt">${item.excerpt}</p>`) : ""}${newsWhen(item) ? raw(html`<small class="news-when">${newsWhen(item)}</small>`) : ""}</span>`,
     )));
 
@@ -695,7 +710,7 @@ function newsHtml() {
     ? html`<button class="ai-backdrop visible" data-action="news-close" aria-label="ปิดข่าว"></button>
       <section class="dept-detail news-detail" role="dialog" aria-label="${opened.title}">
         <button class="card-close" data-action="news-close" aria-label="ปิด">${raw(icon("close"))}</button>
-        ${opened.image ? raw(html`<img class="news-detail-photo" src="${opened.image}" alt="" />`) : ""}
+        ${opened.image ? raw(html`<img class="news-detail-photo" src="${opened.image}" alt="" />`) : raw(newsCover(opened, "detail"))}
         ${raw(badges(opened))}
         <h2>${opened.title}</h2>
         ${newsWhen(opened) ? raw(html`<p>${newsWhen(opened)}</p>`) : ""}

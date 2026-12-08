@@ -263,3 +263,8 @@ svg { flex: 0 0 auto; }
 .lq-badge svg { width: 13px; height: 13px; flex: none; }
 .lq-hint svg, .lq-bar > span svg { width: 15px; height: 15px; flex: none; color: var(--muted); }
 .lq-search > svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+
+/* News dialog: the photo field with upload, preview and remove. */
+.news-photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 12px; }
+.news-photo-preview { width: 120px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line, #dde3ea); background: #f3f6f9; }
+.news-photo-preview[hidden], .news-photo-actions [hidden] { display: none; }

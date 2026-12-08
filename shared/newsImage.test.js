@@ -21,3 +21,15 @@ describe("news photos", () => {
     expect(newsPhoto("/x/nopic_news.jpg")).toBe("");
   });
 });
+
+describe("news form photo field", async () => {
+  const { newsInputSchema } = await import("./adminSchemas.js");
+  const base = { id: "x-1", tag: "t", title: "ข่าว", excerpt: "", dateLabel: "19 ต.ค. 69", timeLabel: "", accent: "#123456", link: "", source: "", published: true, sortOrder: 0 };
+  it.each([
+    ["/api/images/abc123", true],
+    ["https://a.b/c.jpg", true],
+    ["", true],
+    ["javascript:alert(1)", false],
+    ["//other.site/x.jpg", false],
+  ])("%s → %s", (imageUrl, ok) => expect(newsInputSchema.safeParse({ ...base, imageUrl }).success).toBe(ok));
+});
