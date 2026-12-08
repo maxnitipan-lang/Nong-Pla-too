@@ -6,7 +6,8 @@
 
 import { CAMPUS_BUILDINGS, CAMPUS_CATEGORIES, CAMPUS_OVERVIEW, DEFAULT_DEPARTMENTS } from "/shared/campus.js";
 import { BACHELOR_PROGRAMMES, COLLEGE_FACTS, PROGRAMMES, PROGRAMMES_AS_OF } from "/shared/collegeFacts.js";
-import { DEPARTMENT_GROUPS, DEPARTMENT_QUIZ, suggestDepartments, withDepartmentInfo } from "/shared/departmentInfo.js";
+import { DEPARTMENT_GROUPS, withDepartmentInfo } from "/shared/departmentInfo.js";
+import { QUIZ_AXES, QUIZ_DEEP_PROMPTS, QUIZ_DEPARTMENTS, QUIZ_IDS, QUIZ_QUESTIONS, QUIZ_TOTAL, newQuiz, parseQuizResult, quizAnswer, quizBack, quizEntryIndex, quizImage, quizResultCode, quizStage } from "/shared/departmentQuiz.js";
 import { englishKeysToThai } from "/shared/thaiKeyboard.js";
 import { distanceM, planCampusRoute } from "/shared/walkNetwork.js";
 import { loadBuildings, loadNews, loadSettings, loadWalkNetwork, savedBuildings, savedNews } from "./api.js";
@@ -17,6 +18,7 @@ import { CampusMap } from "./map.js";
 import { CampusNavigation } from "./navigation.js";
 import { unlockAudio } from "./voice.js";
 import { fillQrCodes } from "./qr.js";
+import { drawQuizCard } from "./quizCard.js";
 import { navBannerHtml, navSummary, routePanelHtml } from "./routePanel.js";
 import { $, esc, html, raw, readStore, writeStore } from "./util.js";
 
@@ -38,11 +40,13 @@ const NAV_ITEMS = [
 const params = new URLSearchParams(window.location.search);
 /** Kiosk resets after this long without a touch (90 s; ?idle=5 sets 5 s for testing). */
 const IDLE_MS = (Number(params.get("idle")) || 90) * 1000;
+/** ?pq=… : a game result someone shared (the QR on the card or on the kiosk). */
+const sharedQuizResult = parseQuizResult(params.get("pq"));
 
 /* ------------------------------------------------------------------ state */
 
 const state = {
-  view: params.get("place") ? "map" : "home",
+  view: params.get("place") ? "map" : sharedQuizResult ? "departments" : "home",
   selectedId: params.get("place"),
   buildings: savedBuildings() ?? CAMPUS_BUILDINGS,
   news: savedNews() ?? [],
@@ -58,7 +62,7 @@ const state = {
   online: navigator.onLine,
   openDepartment: null,
   deptGroup: "", // departments page filter ("" = all)
-  deptQuiz: null, // { step, answers } while the "help me choose" quiz is open
+  deptQuiz: sharedQuizResult ? { shared: sharedQuizResult, card: params.get("card") === "1" } : null, // { intro }, { shared: result, card? } or the game (see /shared/departmentQuiz.js) while the department game is open
   newsKind: "", // news page filter ("" = all)
   routeCollapsed: false, // route card shrunk to one line so the map shows
   openNews: null, // kiosk: index of the story shown with its QR code
@@ -225,7 +229,7 @@ function headerHtml() {
 /** A button under a chat reply: go to the page it names (the quiz opens straight away). */
 function runChatAction(name) {
   if (name === "dept-quiz") {
-    state.deptQuiz = { step: 0, answers: {} };
+    state.deptQuiz = { intro: true };
     go("departments");
   } else if (name === "open-departments") go("departments");
   else if (name === "open-news") go("news");
@@ -744,29 +748,123 @@ function newsHtml() {
 /** The built-in data lists every department on floor 1 — only say a floor once real per-floor data exists. */
 const floorKnown = (d, b) => Boolean(d?.floor) && ((b?.floorsDetail?.length ?? 0) > 1 || d.floor > 1);
 
-/** "Help me choose": two questions, then up to three suggested departments. */
-function quizHtml(entries, logoBox) {
+/** "คุณคือน้องปลาทูสาขาไหน?": the department game (logic in /shared/departmentQuiz.js). */
+const QUIZ_KEYS = ["ก", "ข", "ค", "ง", "จ", "ฉ", "ช", "ซ"];
+/** Link to a result; `card` opens straight on the card picture to save (the kiosk QR). */
+const quizResultUrl = (result, card = false) => `${window.location.origin}/app?pq=${quizResultCode(result)}${card ? "&card=1" : ""}&openExternalBrowser=1`;
+/** The finished result on screen, or null. */
+function currentQuizResult() {
+  const quiz = state.deptQuiz;
+  if (!quiz || quiz.intro) return null;
+  const stage = quiz.shared ?? quizStage(quiz);
+  return stage.kind === "result" ? stage : null;
+}
+/** The card PNG is drawn as soon as the result shows, so the save button can share it straight away (iOS wants that). */
+let quizCard = { code: "", blob: null };
+function prepareQuizCard(result) {
+  const code = quizResultCode(result);
+  if (quizCard.code === code) return quizCard.blob;
+  const entry = { code, blob: drawQuizCard(result, quizResultUrl(result)), url: "" };
+  quizCard = entry;
+  entry.blob.then(
+    (blob) => {
+      entry.url = URL.createObjectURL(blob);
+      if (state.deptQuiz?.card) render(); // the card page is waiting for the picture
+    },
+    () => {
+      if (quizCard === entry) quizCard = { code: "", blob: null };
+    },
+  );
+  return quizCard.blob;
+}
+function quizHtml(entries) {
   const quiz = state.deptQuiz;
   if (!quiz) return "";
-  const done = quiz.step >= DEPARTMENT_QUIZ.length;
-  const q = DEPARTMENT_QUIZ[quiz.step];
-  const picks = done ? suggestDepartments(entries.map((e, index) => ({ ...e, index })), quiz.answers) : [];
-  const body = done
-    ? html`<p class="quiz-done">${raw(icon("party"))} เล่นจบแล้ว!</p><h2>สาขาที่น่าจะเหมาะกับคุณ</h2>
-      ${picks.length
-        ? raw(html`<div class="quiz-results">${picks.map((e) => raw(html`<button class="quiz-result" data-action="quiz-pick" data-index="${e.index}">
-            <span class="quiz-medal rank-${picks.indexOf(e) + 1}" aria-hidden="true">${raw(icon("medal"))}<b>${picks.indexOf(e) + 1}</b></span>${raw(logoBox(e.department))}<span><strong>${e.department.name}</strong><span class="quiz-match"><i style="width:${e.match}%"></i></span><small>เข้ากับคุณ ${e.match}% · ${(e.department.careers ?? []).slice(0, 2).join(" · ")}</small></span>${raw(icon("arrow"))}
-          </button>`))}</div>`)
-        : raw(html`<p>ยังไม่มีสาขาที่ตรงกับคำตอบ ลองดูสาขาทั้งหมด หรือถามน้องปลาทูได้เลยค่ะ</p>`)}
-      <div class="quiz-actions"><button class="route-retry alt" data-action="quiz-restart">ทำใหม่</button><button class="route-retry" data-action="quiz-close">ดูสาขาทั้งหมด</button></div>`
-    : html`<span class="quiz-step">ข้อ ${quiz.step + 1} / ${DEPARTMENT_QUIZ.length}</span>
-      <div class="quiz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${DEPARTMENT_QUIZ.length}" aria-valuenow="${quiz.step}"><i style="width:${(100 * quiz.step) / DEPARTMENT_QUIZ.length}%"></i></div>
-      <h2>${q.question}</h2>
-      <div class="quiz-options">${q.options.map((o) => raw(html`<button class="quiz-option" data-action="quiz-answer" data-key="${q.key}" data-value="${o.id}"><span aria-hidden="true">${raw(glyph(o.icon))}</span>${o.label}</button>`))}</div>`;
+  const dept = (id) => QUIZ_DEPARTMENTS[id];
+  const option = (attrs, label, i) => raw(html`<button class="pq-option" data-action="quiz-answer" ${raw(attrs)}><span class="pq-key" aria-hidden="true">${QUIZ_KEYS[i]}</span>${label}</button>`);
+  const top = (step) => html`<div class="pq-top"><span>ข้อ ${Math.min(step + 1, QUIZ_TOTAL)} / ${QUIZ_TOTAL}</span>
+      ${step ? raw(html`<button class="pq-back" data-action="quiz-back">${raw(icon("back"))} ย้อนกลับ</button>`) : ""}</div>
+    <div class="pq-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${QUIZ_TOTAL}" aria-valuenow="${step}"><i style="width:${(100 * step) / QUIZ_TOTAL}%"></i></div>`;
+  const peek = (ids) => raw(html`<span class="pq-peek" aria-hidden="true">${ids.map((id) => raw(html`<img src="${quizImage(id, true)}" alt="" />`))}</span>`);
+
+  let body;
+  let wide = false;
+  let accent = "";
+  if (quiz.intro) {
+    body = html`<div class="pq-intro">
+      <div class="pq-wall" aria-hidden="true">${QUIZ_IDS.map((id) => raw(html`<img src="${quizImage(id, true)}" alt="" />`))}</div>
+      <h2>คุณคือน้องปลาทูสาขาไหน?</h2>
+      <p>ตอบคำถามสนุก ๆ ไม่มีถูกผิด แล้วมาดูว่าคุณเป็นคนแบบไหน ชอบอะไร และเป็นน้องปลาทูสาขาไหนใน ${QUIZ_IDS.length} สาขา</p>
+      <div class="pq-steps"><span><b>ช่วง 1</b> รู้จักตัวคุณ ${QUIZ_QUESTIONS.length} ข้อ</span><span><b>ช่วง 2</b> เจาะลึก ${QUIZ_DEEP_PROMPTS.length} ข้อ</span><span><b>จบ</b> เจอน้องปลาทูของคุณ</span></div>
+      <button class="pq-start" data-action="quiz-start">เริ่มเลย ${raw(icon("play"))}</button>
+      <small>ใช้เวลาประมาณ 2 นาที</small>
+    </div>`;
+  } else if (quiz.shared && quiz.card) {
+    // Opened from the kiosk QR: the card picture first, ready to save.
+    const d = dept(quiz.shared.id);
+    if (!KIOSK) void prepareQuizCard(quiz.shared);
+    const url = quizCard.code === quizResultCode(quiz.shared) ? quizCard.url : "";
+    wide = true;
+    accent = d.color;
+    body = html`<div class="pq-cardview">
+        <h2>การ์ดน้องปลาทู${d.name}ของคุณ</h2>
+        ${url
+          ? raw(html`<img class="pq-card-img" src="${url}" alt="การ์ดน้องปลาทู${d.name}" />`)
+          : raw(html`<div class="pq-card-img pq-card-wait" role="status">กำลังสร้างการ์ด…</div>`)}
+        <button class="pq-start" data-action="quiz-card" ${url ? "" : "disabled"}>${raw(icon("download"))} บันทึกรูปลงมือถือ</button>
+        <small>หรือกดค้างที่รูป แล้วเลือก "บันทึกรูปภาพ"</small>
+        <button class="pq-ghost" data-action="quiz-full">ดูผลแบบเต็ม</button>
+      </div>`;
+  } else {
+    const stage = quiz.shared ?? quizStage(quiz);
+    if (stage.kind === "question") {
+      const q = stage.question;
+      body = html`${raw(top(stage.step))}
+        <span class="pq-kind ${q.kind === "D" ? "direct" : ""}">${q.kind === "D" ? "ถามตรง ๆ" : "สถานการณ์"}</span>
+        <h2>${q.text}</h2>
+        <div class="pq-options">${q.answers.map(([label], i) => option(`data-value="${i}"`, label, i))}</div>`;
+    } else if (stage.kind === "deep") {
+      body = html`${raw(top(stage.step))}
+        <div class="pq-banner">${peek(stage.finalists)}<span><strong>เจาะลึก! เหลือ ${stage.finalists.length} สาขาที่ลุ้นอยู่</strong>เลือกข้อที่ใช่คุณที่สุด</span></div>
+        <span class="pq-kind deep">เจาะลึก ${stage.round + 1}/${QUIZ_DEEP_PROMPTS.length}</span>
+        <h2>${stage.prompt}</h2>
+        <div class="pq-options">${stage.options.map(([id, label], i) => option(`data-value="${id}"`, label, i))}</div>`;
+    } else if (stage.kind === "tie") {
+      body = html`${raw(top(stage.step))}
+        <div class="pq-banner">${peek(stage.pair)}<span><strong>ข้อตัดสิน! คุณสูสีอยู่ 2 สาขา</strong>ข้อนี้ตัดสินเลยว่าคุณเป็นน้องปลาทูสาขาไหน</span></div>
+        <h2>ถ้าโตขึ้นต้องเลือก อยากเป็นอะไรมากกว่ากัน?</h2>
+        <div class="pq-options">${stage.pair.map((id, i) => option(`data-value="${id}"`, dept(id).jobs[0], i))}</div>`;
+    } else {
+      const d = dept(stage.id);
+      if (!KIOSK) void prepareQuizCard(stage);
+      const index = quizEntryIndex(entries, stage.id);
+      const building = entries[index]?.building;
+      wide = true;
+      accent = d.color;
+      body = html`<div class="pq-hero"><img src="${quizImage(stage.id)}" alt="น้องปลาทู${d.name}" />
+          <span class="pq-you">คุณคือ...</span><h2>น้องปลาทู${d.name}</h2><span class="pq-nick">${d.nick}</span></div>
+        ${KIOSK
+          ? raw(html`<div class="card-qr pq-save"><div class="qr qr-small" data-qr="${quizResultUrl(stage, true)}" role="img" aria-label="QR โหลดการ์ดเป็นรูป"></div><p><strong>สแกนโหลดการ์ดเป็นรูป</strong>สแกนด้วยมือถือ แล้วกด "บันทึกรูปลงมือถือ" ได้เลย</p></div>`)
+          : raw(html`<div class="pq-save"><button class="pq-start" data-action="quiz-card">${raw(icon("download"))} บันทึกการ์ดลงมือถือ</button><small>ได้รูปการ์ด 3:4 ไว้โพสต์หรือแชร์ให้เพื่อน</small></div>`)}
+        <p class="pq-about">${d.about}</p>
+        <div class="pq-boxes">
+          <div><h3>คุณเป็นคน...</h3><ul>${d.traits.map((t) => raw(html`<li>${t}</li>`))}</ul></div>
+          <div><h3>คุณชอบ...</h3><ul>${d.likes.map((t) => raw(html`<li>${t}</li>`))}</ul></div>
+        </div>
+        <h3 class="pq-heading">สไตล์ของคุณ</h3>
+        ${QUIZ_AXES.map(([left, right], i) => raw(html`<div class="pq-axis"><span class="${stage.style[i] < 0 ? "on" : ""}">${left}</span><span class="pq-bar"><i style="left:${50 + stage.style[i] * 45}%"></i></span><span class="${stage.style[i] > 0 ? "on" : ""}">${right}</span></div>`))}
+        <h3 class="pq-heading">สาขาที่ใช่สำหรับคุณ</h3>
+        <div class="pq-dept"><span><strong>สาขาวิชา${d.name}</strong><small>จบไปเป็น: ${d.jobs.join(" · ")}</small></span>
+          ${index >= 0 ? raw(html`<button data-action="quiz-pick" data-index="${index}">${raw(icon("school"))} ดูสาขา</button>`) : ""}
+          ${building ? raw(html`<button data-action="quiz-show" data-id="${building.id}">${raw(icon("pin"))} ไปที่สาขา</button>`) : ""}
+        </div>
+        <div class="pq-second"><img src="${quizImage(stage.second, true)}" alt="" /><span>อันดับ 2 ของคุณคือ <b style="color:${dept(stage.second).color}">น้องปลาทู${dept(stage.second).name}</b> ลองแวะดูสาขานี้ด้วยก็ได้นะ</span></div>
+        <div class="pq-actions"><button class="pq-start" data-action="quiz-start">${quiz.shared ? "ลองเล่นเอง" : "เล่นอีกครั้ง"}</button><button class="pq-ghost" data-action="quiz-close">ดูสาขาทั้งหมด</button></div>`;
+    }
+  }
   return html`<button class="ai-backdrop visible" data-action="quiz-close" aria-label="ปิด"></button>
-    <section class="dept-detail dept-quiz" role="dialog" aria-label="ช่วยเลือกสาขา">
+    <section class="dept-detail dept-quiz ${wide ? "pq-result" : ""}" role="dialog" aria-label="เกมคุณคือน้องปลาทูสาขาไหน" ${raw(accent ? `style="--pq:${accent}"` : "")}>
       <button class="card-close" data-action="quiz-close" aria-label="ปิด">${raw(icon("close"))}</button>
-      <img class="quiz-mascot" src="/mascots/${done ? "jump" : "search"}.webp" alt="" aria-hidden="true" />
       ${raw(body)}
     </section>`;
 }
@@ -847,7 +945,7 @@ function departmentsHtml() {
       </div>`)
     : "";
 
-  const quizBox = quizHtml(entries, logoBox);
+  const quizBox = quizHtml(entries);
 
   const open = state.openDepartment !== null ? entries[state.openDepartment] : null;
   // Most people opening a department want to know how to apply: say who to ask and where they are.
@@ -895,7 +993,7 @@ function departmentsHtml() {
     <button class="dept-quiz-cta" data-action="dept-quiz">
       <span class="quiz-cta-icons" aria-hidden="true">${raw(["wrench", "laptop", "chef", "bolt", "palette"].map((n) => `<i>${icon(n)}</i>`).join(""))}</span>
       <img src="/mascots/search.webp" alt="" aria-hidden="true" />
-      <span class="quiz-cta-text"><em>${raw(icon("gamepad"))} เกมทายสาขา</em><strong>สาขาไหนใช่ตัวคุณ?</strong><small>ตอบ ${DEPARTMENT_QUIZ.length} ข้อ ใช้เวลาไม่ถึง 1 นาที แล้วลุ้นผลกับน้องปลาทู</small></span>
+      <span class="quiz-cta-text"><em>${raw(icon("gamepad"))} เกมทายสาขา</em><strong>คุณคือน้องปลาทูสาขาไหน?</strong><small>ตอบ ${QUIZ_TOTAL} ข้อ ประมาณ 2 นาที แล้วมาดูว่าคุณเป็นน้องปลาทูสาขาไหนใน ${QUIZ_IDS.length} สาขา</small></span>
       <span class="quiz-cta-play">เริ่มเล่น ${raw(icon("play"))}</span>
     </button>
     ${filterBar}
@@ -1133,23 +1231,64 @@ const actions = {
     render();
   },
   "dept-quiz": () => {
-    state.deptQuiz = { step: 0, answers: {} };
+    state.deptQuiz = { intro: true };
+    render();
+  },
+  "quiz-start": () => {
+    state.deptQuiz = newQuiz();
     render();
   },
   "quiz-answer": (el) => {
-    const quiz = state.deptQuiz;
-    if (!quiz) return;
-    quiz.answers[el.dataset.key] = el.dataset.value;
-    quiz.step += 1;
+    if (!state.deptQuiz || state.deptQuiz.intro || state.deptQuiz.shared) return;
+    state.deptQuiz = quizAnswer(state.deptQuiz, el.dataset.value);
     render();
   },
-  "quiz-restart": () => {
-    state.deptQuiz = { step: 0, answers: {} };
+  "quiz-back": () => {
+    if (!state.deptQuiz || state.deptQuiz.intro || state.deptQuiz.shared) return;
+    state.deptQuiz = quizBack(state.deptQuiz);
+    render();
+  },
+  "quiz-card": async (el) => {
+    const result = currentQuizResult();
+    if (!result || el.disabled) return;
+    const label = el.innerHTML;
+    el.disabled = true;
+    el.textContent = "กำลังสร้างการ์ด…";
+    try {
+      const blob = await prepareQuizCard(result);
+      const name = `nong-platoo-${QUIZ_DEPARTMENTS[result.id].img}.png`;
+      const file = new File([blob], name, { type: "image/png" });
+      // iPhone/iPad: the share sheet has "บันทึกภาพ"; elsewhere a normal download lands in the gallery / Downloads.
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+      if (ios && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file] }).catch(() => {});
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      }
+      el.innerHTML = label;
+    } catch {
+      el.textContent = "สร้างการ์ดไม่สำเร็จ แตะเพื่อลองอีกครั้ง";
+    } finally {
+      el.disabled = false;
+    }
+  },
+  "quiz-full": () => {
+    if (state.deptQuiz?.shared) state.deptQuiz = { shared: state.deptQuiz.shared };
     render();
   },
   "quiz-close": () => {
     state.deptQuiz = null;
     render();
+  },
+  "quiz-show": (el) => {
+    state.deptQuiz = null;
+    actions["department-show"](el);
   },
   "quiz-pick": (el) => {
     state.deptQuiz = null;

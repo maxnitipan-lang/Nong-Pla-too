@@ -199,16 +199,6 @@
 .platoo-ui .dept-emoji { display: grid; place-items: center; }
 .platoo-ui .dept-emoji svg { width: 26px; height: 26px; }
 .platoo-ui .dept-foot small svg { width: 1.05em; height: 1.05em; vertical-align: -0.15em; }
-.platoo-ui .quiz-option span { display: inline-grid; place-items: center; color: #6b3fa0; }
-.platoo-ui .quiz-option span svg { width: 26px; height: 26px; }
-.platoo-ui .quiz-done { display: flex; align-items: center; gap: 6px; }
-.platoo-ui .quiz-done svg { width: 22px; height: 22px; }
-.platoo-ui .quiz-results .quiz-result > span.quiz-medal { position: relative; display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; }
-.platoo-ui .quiz-result .quiz-medal svg { width: 34px; height: 34px; }
-.platoo-ui .quiz-result .quiz-medal b { position: absolute; bottom: 5px; left: 0; right: 0; text-align: center; font-size: 10px; font-weight: 800; line-height: 1; }
-.platoo-ui .quiz-medal.rank-1 { color: #d4a017; }
-.platoo-ui .quiz-medal.rank-2 { color: #8c98a4; }
-.platoo-ui .quiz-medal.rank-3 { color: #b87333; }
 .platoo-ui .dept-quiz-cta .quiz-cta-icons i svg { width: 28px; height: 28px; }
 .platoo-ui .dept-quiz-cta .quiz-cta-text em { display: inline-flex; align-items: center; gap: 5px; }
 .platoo-ui .dept-quiz-cta .quiz-cta-text em svg { width: 16px; height: 16px; }

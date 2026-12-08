@@ -350,15 +350,6 @@
   .platoo-ui .quiz-cta-text { flex: 1 1 60%; }
   .platoo-ui .dept-quiz-cta .quiz-cta-play { flex: 1 1 100%; text-align: center; }
 }
-/* Quiz: progress bar, medals and match bars. */
-.platoo-ui .quiz-progress { height: 8px; margin: 8px 0 4px; background: var(--border); border-radius: 999px; overflow: hidden; }
-.platoo-ui .quiz-progress i { display: block; height: 100%; background: linear-gradient(90deg, #13a39a, #ffb020); border-radius: inherit; transition: width .3s; }
-.platoo-ui .quiz-done { margin: 0; color: #6b3fa0; font-weight: 800; }
-.platoo-ui .quiz-medal { font-size: 26px; }
-.platoo-ui .quiz-match { display: block; height: 6px; margin: 4px 0 2px; background: var(--border); border-radius: 999px; overflow: hidden; }
-.platoo-ui .quiz-match i { display: block; height: 100%; background: linear-gradient(90deg, #13a39a, #ffb020); border-radius: inherit; }
-.platoo-ui .quiz-option { transition: transform .12s, border-color .12s; }
-.platoo-ui .quiz-option:hover { transform: translateY(-2px); }
 
 .platoo-ui .dept-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .platoo-ui .dept-filters button { --dept: var(--blue); display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; background: var(--surface); border: 1px solid var(--border); border-radius: 99px; cursor: pointer; }
@@ -378,27 +369,13 @@
 .platoo-ui .dept-foot .dept-link { color: var(--dept); white-space: nowrap; }
 .platoo-ui .dept-group-tag { display: inline-block; margin-top: 10px; padding: 3px 12px; font-size: 12px; font-weight: 700; color: var(--dept); background: color-mix(in srgb, var(--dept) 12%, transparent); border-radius: 99px; }
 
-/* "help me choose" quiz */
-.platoo-ui .dept-quiz { text-align: left; }
-.platoo-ui .dept-quiz .quiz-mascot { height: 86px; display: block; margin: -4px 0 4px; }
-.platoo-ui .quiz-step { color: var(--muted); font-size: 13px; font-weight: 700; }
 .platoo-ui .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.platoo-ui .quiz-option { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 10px 14px; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; cursor: pointer; }
-.platoo-ui .quiz-option:hover { border-color: var(--blue); }
-.platoo-ui .quiz-option span { font-size: 24px; }
-.platoo-ui .quiz-results { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-.platoo-ui .quiz-result { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: var(--text); font: inherit; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; cursor: pointer; }
-.platoo-ui .quiz-result > span:not(.department-icon) { flex: 1; display: flex; flex-direction: column; }
-.platoo-ui .quiz-result small { color: var(--muted); font-size: 12px; }
-.platoo-ui .quiz-result svg { width: 18px; }
-.platoo-ui .quiz-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
 @media (min-width: 1024px) {
   .platoo-ui .dept-quiz-cta strong { font-size: 22px; }
   .platoo-ui .dept-quiz-cta small { font-size: 16px; }
   .platoo-ui .dept-summary { font-size: 15px; }
   .platoo-ui .dept-careers span, .platoo-ui .dept-foot small { font-size: 14px; }
   .platoo-ui .dept-filters button { min-height: 48px; font-size: 16px; }
-  .platoo-ui .quiz-option { min-height: 66px; font-size: 16px; }
   .platoo-ui .dept-quiz { width: min(680px, calc(100% - 28px)); }
 }
 @media (max-width: 640px) {
@@ -848,3 +825,114 @@
 .platoo-ui .news-cover.small .news-cover-title { font-size: 15px; -webkit-line-clamp: 3; }
 .platoo-ui .news-cover.small .news-cover-kind { font-size: 12px; padding: 3px 9px; }
 .platoo-ui .news-cover.detail { height: 210px; border-radius: 14px; margin-bottom: 12px; }
+
+/* "คุณคือน้องปลาทูสาขาไหน?" game (markup in app.js quizHtml). --pq is the result department's colour. */
+.platoo-ui .dept-quiz { --pq: #6b3fa0; text-align: left; }
+.platoo-ui .dept-quiz h2 { margin: 10px 0 14px; font-size: 21px; line-height: 1.45; }
+.platoo-ui .dept-quiz button { font: inherit; cursor: pointer; }
+.platoo-ui .dept-quiz :is(.pq-option, .pq-start, .pq-ghost, .pq-back, .pq-dept button):focus-visible { outline: 3px solid color-mix(in srgb, var(--pq) 55%, transparent); outline-offset: 2px; }
+.platoo-ui .pq-intro { text-align: center; }
+.platoo-ui .pq-intro > p { margin: 0 auto; max-width: 460px; color: var(--muted); font-size: 15px; line-height: 1.7; }
+.platoo-ui .pq-intro > small { display: block; margin-top: 8px; color: var(--muted); font-size: 13px; }
+.platoo-ui .pq-wall { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 18px 4px 4px; }
+.platoo-ui .pq-wall img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--soft); border-radius: 12px; }
+.platoo-ui .pq-wall img:nth-child(odd) { transform: rotate(-4deg); }
+.platoo-ui .pq-wall img:nth-child(even) { transform: rotate(4deg) translateY(3px); }
+.platoo-ui .pq-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 16px 0 18px; }
+.platoo-ui .pq-steps span { padding: 6px 12px; color: var(--ink); font-size: 13px; background: var(--soft); border-radius: 99px; }
+.platoo-ui .pq-steps b { color: var(--pq); }
+.platoo-ui .pq-start { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 28px; color: white; font-size: 17px; font-weight: 800; background: linear-gradient(120deg, #6b3fa0, #13a39a); border: 0; border-radius: 99px; box-shadow: 0 10px 24px rgba(60,40,140,.28); transition: transform .15s; }
+.platoo-ui .pq-start:hover { transform: translateY(-2px); }
+.platoo-ui .pq-start:active { transform: scale(.97); }
+.platoo-ui .pq-start svg { width: 16px; height: 16px; fill: currentColor; }
+.platoo-ui .pq-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding-right: 44px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.platoo-ui .pq-back { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; color: var(--ink); font-size: 13px; font-weight: 700; background: var(--soft); border: 0; border-radius: 99px; }
+.platoo-ui .pq-back svg { width: 16px; height: 16px; }
+.platoo-ui .pq-progress { height: 8px; margin: 6px 0 14px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.platoo-ui .pq-progress i { display: block; height: 100%; background: linear-gradient(90deg, #6b3fa0, #13a39a, #ffb020); border-radius: inherit; transition: width .3s; }
+.platoo-ui .pq-kind { display: inline-block; padding: 3px 12px; color: #6b3fa0; font-size: 12px; font-weight: 800; background: color-mix(in srgb, #6b3fa0 12%, transparent); border-radius: 99px; }
+.platoo-ui .pq-kind.direct { color: #0d7f78; background: color-mix(in srgb, #13a39a 14%, transparent); }
+.platoo-ui .pq-kind.deep { color: #b35f00; background: color-mix(in srgb, #ffb020 20%, transparent); }
+.platoo-ui[data-theme='dark'] .pq-kind { color: #c9b2f0; }
+.platoo-ui[data-theme='dark'] .pq-kind.direct { color: #7fe0d8; }
+.platoo-ui[data-theme='dark'] .pq-kind.deep { color: #ffc861; }
+.platoo-ui .pq-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.platoo-ui .pq-option { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 14px; color: var(--text); font-size: 15px; font-weight: 600; line-height: 1.45; text-align: left; background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; transition: transform .12s, border-color .12s, background .12s; }
+.platoo-ui .pq-option:hover { border-color: var(--pq); background: color-mix(in srgb, var(--pq) 6%, var(--surface)); transform: translateY(-2px); }
+.platoo-ui .pq-option:active { transform: scale(.98); }
+.platoo-ui .pq-key { flex: none; display: grid; place-items: center; width: 32px; height: 32px; color: var(--pq); font-weight: 800; background: color-mix(in srgb, var(--pq) 13%, transparent); border-radius: 50%; }
+.platoo-ui[data-theme='dark'] .pq-key { color: #d6c6f5; }
+.platoo-ui .pq-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 14px; background: linear-gradient(120deg, color-mix(in srgb, #ffb020 16%, var(--surface)), color-mix(in srgb, #6b3fa0 10%, var(--surface))); border-radius: 16px; }
+.platoo-ui .pq-banner > span:last-child { display: flex; flex-direction: column; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.platoo-ui .pq-banner strong { color: var(--text); font-size: 15px; }
+.platoo-ui .pq-peek { flex: none; display: flex; }
+.platoo-ui .pq-peek img { width: 44px; height: 44px; object-fit: contain; background: var(--surface); border: 2px solid var(--surface); border-radius: 50%; }
+.platoo-ui .pq-peek img + img { margin-left: -14px; }
+/* Result */
+.platoo-ui .dept-quiz.pq-result { width: min(720px, calc(100% - 28px)); }
+.platoo-ui .pq-hero { margin: 8px 0 14px; padding: 18px 16px 20px; text-align: center; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--pq) 26%, var(--surface)), color-mix(in srgb, var(--pq) 8%, var(--surface)) 70%); border-radius: 24px; }
+.platoo-ui .pq-hero img { display: block; width: min(230px, 62%); margin: 0 auto -4px; filter: drop-shadow(0 12px 16px rgba(0,0,0,.18)); animation: pq-pop .5s ease-out both; }
+.platoo-ui .pq-you { display: block; color: var(--muted); font-size: 14px; font-weight: 700; }
+.platoo-ui .dept-quiz .pq-hero h2 { margin: 2px 0 8px; font-size: 28px; line-height: 1.3; color: color-mix(in srgb, var(--pq) 72%, var(--text)); }
+.platoo-ui .pq-nick { display: inline-block; padding: 5px 16px; color: white; font-size: 14px; font-weight: 800; background: var(--pq); border-radius: 99px; }
+.platoo-ui .pq-about { margin: 0 0 14px; color: var(--text); font-size: 15px; line-height: 1.75; }
+.platoo-ui .pq-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.platoo-ui .pq-boxes > div { padding: 12px 14px; background: color-mix(in srgb, var(--pq) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--pq) 20%, transparent); border-radius: 16px; }
+.platoo-ui .dept-quiz .pq-boxes h3 { margin: 0 0 6px; color: color-mix(in srgb, var(--pq) 72%, var(--text)); font-size: 15px; }
+.platoo-ui .pq-boxes ul { margin: 0; padding: 0; list-style: none; }
+.platoo-ui .pq-boxes li { position: relative; padding-left: 18px; font-size: 14px; line-height: 1.65; }
+.platoo-ui .pq-boxes li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 8px; height: 8px; background: var(--pq); border-radius: 50%; }
+.platoo-ui .dept-quiz h3.pq-heading { margin: 18px 0 8px; font-size: 15px; }
+.platoo-ui .pq-axis { display: grid; grid-template-columns: 1fr minmax(90px, 1.3fr) 1fr; align-items: center; gap: 10px; margin: 6px 0; color: var(--muted); font-size: 13px; }
+.platoo-ui .pq-axis > span:first-child { text-align: right; }
+.platoo-ui .pq-axis > span.on { color: var(--text); font-weight: 800; }
+.platoo-ui .pq-bar { position: relative; height: 8px; background: var(--border); border-radius: 99px; }
+.platoo-ui .pq-bar i { position: absolute; top: 50%; width: 18px; height: 18px; background: var(--pq); border: 3px solid var(--surface); border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.25); transform: translate(-50%, -50%); }
+.platoo-ui .pq-dept { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1.5px solid color-mix(in srgb, var(--pq) 45%, transparent); border-radius: 16px; }
+.platoo-ui .pq-dept > span { flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px; }
+.platoo-ui .pq-dept strong { font-size: 16px; }
+.platoo-ui .pq-dept small { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.platoo-ui .pq-dept button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; color: white; font-size: 14px; font-weight: 700; background: var(--pq); border: 0; border-radius: 99px; }
+.platoo-ui .pq-dept button + button { color: var(--text); background: transparent; border: 1.5px solid var(--border); }
+.platoo-ui .pq-dept button svg { width: 18px; height: 18px; }
+.platoo-ui .pq-second { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 12px; color: var(--muted); font-size: 14px; line-height: 1.55; background: var(--soft); border-radius: 14px; }
+.platoo-ui .pq-second img { flex: none; width: 48px; height: 48px; object-fit: contain; }
+.platoo-ui .pq-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.platoo-ui .pq-actions .pq-start { flex: 1 1 200px; }
+.platoo-ui .pq-ghost { flex: 1 1 160px; min-height: 52px; padding: 0 20px; color: var(--text); font-size: 15px; font-weight: 700; background: transparent; border: 1.5px solid var(--border); border-radius: 99px; }
+@keyframes pq-pop { from { opacity: 0; transform: scale(.7) translateY(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .platoo-ui .pq-hero img { animation: none; } .platoo-ui .pq-option, .platoo-ui .pq-start { transition: none; } }
+@media (max-width: 640px) {
+  .platoo-ui .pq-options, .platoo-ui .pq-boxes { grid-template-columns: 1fr; }
+  .platoo-ui .pq-option { min-height: 56px; }
+  .platoo-ui .dept-quiz h2 { font-size: 19px; }
+  .platoo-ui .dept-quiz .pq-hero h2 { font-size: 24px; }
+  .platoo-ui .pq-axis { grid-template-columns: 1fr 72px 1fr; gap: 8px; font-size: 12px; }
+}
+@media (min-width: 1024px) {
+  .platoo-ui .dept-quiz h2 { font-size: 25px; }
+  .platoo-ui .pq-option { min-height: 76px; font-size: 18px; }
+  .platoo-ui .pq-key { width: 38px; height: 38px; font-size: 18px; }
+  .platoo-ui .pq-intro > p, .platoo-ui .pq-about, .platoo-ui .pq-boxes li { font-size: 17px; }
+  .platoo-ui .dept-quiz.pq-result { width: min(780px, calc(100% - 28px)); }
+  .platoo-ui .dept-quiz .pq-hero h2 { font-size: 34px; }
+}
+/* Save the result card (phone) / scan to get it (kiosk). */
+.platoo-ui .pq-save { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 0 16px; }
+.platoo-ui .pq-save .pq-start { width: 100%; }
+.platoo-ui .pq-save .pq-start svg { width: 20px; height: 20px; fill: none; }
+.platoo-ui .pq-save .pq-start:disabled { opacity: .7; cursor: progress; }
+.platoo-ui .pq-save > small { color: var(--muted); font-size: 13px; }
+.platoo-ui .card-qr.pq-save { flex-direction: row; gap: 18px; padding: 14px 18px; background: color-mix(in srgb, var(--pq) 9%, var(--surface)); border: 1.5px dashed color-mix(in srgb, var(--pq) 45%, transparent); border-radius: 18px; }
+.platoo-ui .card-qr.pq-save .qr { flex: none; width: 150px; height: 150px; }
+.platoo-ui .card-qr.pq-save p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.6; }
+.platoo-ui .card-qr.pq-save strong { display: block; color: var(--text); font-size: 20px; }
+/* Card page (opened from the kiosk QR): the picture to save. */
+.platoo-ui .pq-cardview { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.platoo-ui .dept-quiz .pq-cardview h2 { margin: 6px 40px 4px; }
+.platoo-ui .pq-card-img { display: block; width: min(100%, 420px); aspect-ratio: 3 / 4; border-radius: 18px; box-shadow: 0 14px 34px rgba(0,0,0,.22); -webkit-touch-callout: default; user-select: auto; }
+.platoo-ui .pq-card-wait { display: grid; place-items: center; color: var(--muted); font-weight: 700; background: color-mix(in srgb, var(--pq) 12%, var(--surface)); box-shadow: none; }
+.platoo-ui .pq-cardview .pq-start, .platoo-ui .pq-cardview .pq-ghost { width: min(100%, 420px); flex: none; }
+.platoo-ui .pq-cardview .pq-start svg { width: 20px; height: 20px; fill: none; }
+.platoo-ui .pq-cardview .pq-start:disabled { opacity: .6; }
+.platoo-ui .pq-cardview > small { color: var(--muted); font-size: 13px; }
