@@ -829,7 +829,7 @@
 /* "คุณคือน้องปลาทูสาขาไหน?" game (markup in app.js quizHtml). --pq is the result department's colour. */
 .platoo-ui .dept-quiz { --pq: #6b3fa0; text-align: left; }
 .platoo-ui .dept-quiz h2 { margin: 10px 0 14px; font-size: 21px; line-height: 1.45; }
-.platoo-ui .dept-quiz button { font: inherit; cursor: pointer; }
+.platoo-ui .dept-quiz button { font-family: inherit; line-height: inherit; cursor: pointer; }
 .platoo-ui .dept-quiz :is(.pq-option, .pq-start, .pq-ghost, .pq-back, .pq-dept button):focus-visible { outline: 3px solid color-mix(in srgb, var(--pq) 55%, transparent); outline-offset: 2px; }
 .platoo-ui .pq-intro { text-align: center; }
 .platoo-ui .pq-intro > p { margin: 0 auto; max-width: 460px; color: var(--muted); font-size: 15px; line-height: 1.7; }
@@ -936,3 +936,47 @@
 .platoo-ui .pq-cardview .pq-start svg { width: 20px; height: 20px; fill: none; }
 .platoo-ui .pq-cardview .pq-start:disabled { opacity: .6; }
 .platoo-ui .pq-cardview > small { color: var(--muted); font-size: 13px; }
+/* Question screens: bigger, bolder and higher contrast so they read from a step back at the kiosk. */
+.platoo-ui .dept-quiz { font-family: 'Noto Sans Thai', 'IBM Plex Sans Thai', sans-serif; }
+.platoo-ui .dept-quiz:not(.pq-result) { width: min(640px, calc(100% - 24px)); padding-top: 22px; }
+.platoo-ui .pq-top { color: var(--text); font-size: 15px; font-weight: 800; }
+.platoo-ui .pq-progress { height: 12px; margin: 8px 0 18px; background: color-mix(in srgb, var(--text) 12%, transparent); }
+.platoo-ui .pq-kind { padding: 5px 14px; font-size: 14px; }
+.platoo-ui .dept-quiz:not(.pq-result) h2 { margin: 12px 0 18px; font-size: 24px; font-weight: 800; line-height: 1.4; color: var(--text); }
+.platoo-ui .pq-options { gap: 12px; }
+.platoo-ui .pq-option { gap: 14px; min-height: 68px; padding: 12px 16px; font-size: 17px; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--pq) 5%, var(--surface)); border: 2px solid color-mix(in srgb, var(--text) 14%, transparent); border-radius: 18px; box-shadow: 0 2px 0 color-mix(in srgb, var(--text) 8%, transparent); animation: pq-rise .28s ease-out both; }
+.platoo-ui .pq-option:nth-child(2) { animation-delay: .04s; }
+.platoo-ui .pq-option:nth-child(3) { animation-delay: .08s; }
+.platoo-ui .pq-option:nth-child(4) { animation-delay: .12s; }
+.platoo-ui .pq-option:nth-child(5) { animation-delay: .16s; }
+.platoo-ui .pq-option:nth-child(6) { animation-delay: .2s; }
+.platoo-ui .pq-option:hover { border-color: color-mix(in srgb, var(--pq) 70%, var(--text)); background: color-mix(in srgb, var(--pq) 12%, var(--surface)); }
+.platoo-ui .pq-key, .platoo-ui[data-theme='dark'] .pq-key { width: 40px; height: 40px; color: #fff; font-size: 18px; background: linear-gradient(135deg, #7b4dff, #6b3fa0); box-shadow: 0 3px 8px rgba(107,63,160,.35); }
+.platoo-ui[data-theme='dark'] .pq-option:hover { border-color: #a98be6; }
+.platoo-ui .pq-banner strong { font-size: 17px; }
+.platoo-ui .pq-banner > span:last-child { font-size: 14px; }
+@keyframes pq-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .platoo-ui .pq-option { animation: none; } }
+@media (max-width: 640px) {
+  .platoo-ui .dept-quiz:not(.pq-result) h2 { font-size: 21px; }
+  .platoo-ui .pq-option { min-height: 60px; font-size: 16px; }
+  .platoo-ui .pq-key, .platoo-ui[data-theme='dark'] .pq-key { width: 36px; height: 36px; font-size: 16px; }
+}
+@media (min-width: 1024px) {
+  .platoo-ui .dept-quiz:not(.pq-result) { width: min(900px, calc(100% - 48px)); padding: 30px 34px 34px; }
+  .platoo-ui .pq-top, .platoo-ui .pq-back { font-size: 18px; }
+  .platoo-ui .pq-back { min-height: 44px; padding: 0 16px; }
+  .platoo-ui .pq-progress { height: 14px; }
+  .platoo-ui .pq-kind { font-size: 16px; padding: 6px 16px; }
+  .platoo-ui .dept-quiz:not(.pq-result) h2 { margin: 14px 0 24px; font-size: 36px; }
+  .platoo-ui .pq-options { gap: 16px; }
+  .platoo-ui .pq-option { min-height: 96px; padding: 16px 20px; gap: 18px; font-size: 23px; border-radius: 22px; }
+  .platoo-ui .pq-key, .platoo-ui[data-theme='dark'] .pq-key { width: 52px; height: 52px; font-size: 24px; }
+  .platoo-ui .pq-banner { padding: 14px 18px; }
+  .platoo-ui .pq-banner strong { font-size: 22px; }
+  .platoo-ui .pq-banner > span:last-child { font-size: 17px; }
+  .platoo-ui .pq-peek img { width: 60px; height: 60px; }
+  .platoo-ui .pq-intro h2 { font-size: 36px; }
+}
+.platoo-ui .pq-option { text-wrap: pretty; }
+.platoo-ui .dept-quiz h2 { text-wrap: balance; }
