@@ -709,6 +709,7 @@ function newsHtml() {
     <div class="page-title">
       <span class="title-icon yellow">${raw(icon("news"))}</span>
       <div><span>อัปเดตจากวิทยาลัย</span><h1>ข่าวสารและกิจกรรม</h1></div>
+      <img class="section-mascot news-heading-mascot" src="/mascots/point.webp" alt="" aria-hidden="true" />
     </div>
     ${state.news.length ? raw(html`<p class="page-intro">ข่าวและประกาศจากเว็บไซต์วิทยาลัย เรียงจากใหม่ไปเก่า</p>`) : ""}
     ${state.news.length ? "" : raw(html`<p class="page-intro">ตอนนี้ยังไม่มีข่าวในระบบ — ดูข่าวและประกาศล่าสุดได้บนเว็บวิทยาลัย</p>`)}
