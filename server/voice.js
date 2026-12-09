@@ -123,10 +123,10 @@ const TTS_CACHE_MAX = 300;
 const ttsInFlight = new Map();
 
 /**
- * After Google says the voice quota is used up (HTTP 429), stop asking for 30 minutes: every
- * request would fail anyway, and the browser can use the device voice straight away instead.
+ * After Google says the voice quota is used up (HTTP 429), stop asking for 20 seconds: a busy
+ * minute clears by itself (the browser tries again), and we don't hammer a limit that is hit.
  */
-const QUOTA_PAUSE_MS = 30 * 60 * 1000;
+const QUOTA_PAUSE_MS = 20 * 1000;
 let quotaPausedUntil = 0;
 const geminiPaused = () => Date.now() < quotaPausedUntil;
 /** No AI voice right now: Azure isn't set up and Gemini's quota is used up. */
@@ -189,7 +189,7 @@ async function makeSpeech(text) {
   } catch (error) {
     if (/HTTP 429/.test(error instanceof Error ? error.message : "")) {
       quotaPausedUntil = Date.now() + QUOTA_PAUSE_MS;
-      console.warn("[Voice] Gemini voice quota used up (429): paused for 30 minutes");
+      console.warn("[Voice] Gemini voice quota used up (429): paused for 20 seconds");
     }
     throw error;
   }
@@ -339,8 +339,8 @@ export function registerVoiceRoutes(app) {
     if (!isVoiceConfigured()) return res.status(503).json({ error: "ยังไม่ได้ตั้งค่าเสียง AI" });
     const text = typeof req.body?.text === "string" ? req.body.text.trim().slice(0, MAX_TTS_CHARS) : "";
     if (!text) return res.status(400).json({ error: "ไม่มีข้อความ" });
-    // Replies are spoken a sentence at a time (~3–5 requests per reply).
-    if (!allow(req, "tts", 90)) return res.status(429).json({ error: "ขอเสียงบ่อยเกินไป" });
+    // Generous: phones on the college Wi-Fi share one IP, and stored clips count too. Cost is capped by the prepaid credit.
+    if (!allow(req, "tts", 300)) return res.status(429).json({ error: "ขอเสียงบ่อยเกินไป" });
     try {
       const wav = await synthesizeSpeech(text);
       res.setHeader("Content-Type", "audio/wav");
@@ -349,7 +349,7 @@ export function registerVoiceRoutes(app) {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (!aiVoicePaused() || !/paused/.test(message)) console.warn("[Voice] TTS failed:", message);
-      // 503 + Retry-After while paused, so the browser falls back to its own voice at once.
+      // 503 + Retry-After while paused; the browser waits and tries again.
       if (aiVoicePaused()) res.setHeader("Retry-After", String(Math.ceil((quotaPausedUntil - Date.now()) / 1000)));
       res.status(aiVoicePaused() ? 503 : 502).json({ error: "สร้างเสียงไม่สำเร็จ" });
     }

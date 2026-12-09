@@ -33,7 +33,7 @@ function stepWords(step, lang) {
 }
 
 function speak(text) {
-  speakVoice(text, { engine: aiVoice ? "ai" : "device", rate: 0.95, firstWaitMs: 3000 });
+  speakVoice(text, { engine: aiVoice ? "ai" : "device", rate: 0.95 });
 }
 
 const IDLE = {

@@ -276,9 +276,11 @@ function speakOnDevice(text, rate, onStart) {
   };
 }
 
-/** How long to wait for the AI voice before using the device voice instead. */
-// The whole answer is made in one request (~6–10 s); after this the device voice is used instead.
+/** How long to wait for one try of the AI voice. */
+// The whole answer is made in one request (~6–10 s).
 const FIRST_AUDIO_WAIT_MS = 12000;
+/** Waits before the 2nd and 3rd try when the AI voice failed or was too slow. */
+const AI_RETRY_DELAYS_MS = [2500, 6000];
 
 function withTimeout(promise, ms) {
   let timer;
@@ -318,7 +320,7 @@ export function prepareSpeech(rawText) {
   while (madeAhead.size > MADE_AHEAD_MAX) madeAhead.delete(madeAhead.keys().next().value);
 }
 
-/** Speak `text`. AI voice falls back to the device voice if it fails. */
+/** Speak `text`. The AI voice is tried up to 3 times; the device voice only if `options.deviceFallback`. */
 export function speak(rawText, options) {
   stopSpeaking();
   // English answers skip the Thai reading rules ("IT" would become Thai sounds), and the Thai
@@ -362,21 +364,36 @@ export function speak(rawText, options) {
     if (options.engine === "ai") {
       // The whole answer in one request: every request comes out in a slightly different
       // voice, so speaking sentence by sentence made the voice change mid-answer.
+      // A slow or failed request is tried again (a busy minute passes by itself); the device
+      // voice is only used if the phone blocked the sound or the caller asks for it
+      // (options.deviceFallback). Otherwise the answer stays on screen without a voice.
       let started = false;
-      try {
-        const ready = madeAhead.get(text);
-        const blob = await withTimeout(ready ?? fetchAiAudio(text, controller.signal), options.firstWaitMs ?? FIRST_AUDIO_WAIT_MS);
-        if (controller.signal.aborted) return;
-        started = true;
-        await playBlob(blob, true);
-        return;
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        // Once the AI voice has started, never switch to another voice part-way through
-        // (unless the phone blocked the sound before it began: then the device voice tries).
-        if (started && error?.name !== "NotAllowedError") return;
-        console.warn("[voice] AI voice slow or unavailable, using the device voice:", error);
+      let blocked = false;
+      for (let attempt = 0; attempt <= AI_RETRY_DELAYS_MS.length && !blocked; attempt++) {
+        try {
+          const ready = attempt === 0 ? madeAhead.get(text) : undefined;
+          const blob = await withTimeout(ready ?? fetchAiAudio(text, controller.signal), options.firstWaitMs ?? FIRST_AUDIO_WAIT_MS);
+          if (controller.signal.aborted) return;
+          started = true;
+          await playBlob(blob, true);
+          return;
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          // Once the AI voice has started, never switch to another voice part-way through
+          // (unless the phone blocked the sound before it began: then the device voice tries).
+          if (started && error?.name !== "NotAllowedError") return;
+          if (error?.name === "NotAllowedError") {
+            blocked = true;
+            break;
+          }
+          console.warn(`[voice] AI voice failed (try ${attempt + 1}):`, error);
+          if (attempt < AI_RETRY_DELAYS_MS.length) {
+            await new Promise((resolve) => setTimeout(resolve, AI_RETRY_DELAYS_MS[attempt]));
+            if (controller.signal.aborted) return;
+          }
+        }
       }
+      if (!blocked && !options.deviceFallback) return;
     }
     fallback = speakOnDevice(text, rate, options.onStart);
     await fallback.done;

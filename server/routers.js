@@ -7,6 +7,9 @@ import { markDisputed } from "./chatLearning.js";
 import { countAiUse } from "./aiStore.js";
 import { isAiSource, readFeedbackToken } from "./chatFeedback.js";
 import { allow } from "./rateLimit.js";
+
+/** Chat questions one IP may send per minute (kiosk + phones behind the college Wi-Fi share an address). */
+const CHAT_ASK_PER_MINUTE = Math.max(10, Number(process.env.CHAT_ASK_PER_MINUTE) || 60);
 import {
   getCampusBuildings,
   getCampusNews,
@@ -213,7 +216,12 @@ export const appRouter = router({
             .optional(),
         })
       )
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        // Every new question can be a paid Gemini call. The limit is per IP and generous on purpose:
+        // the college Wi-Fi shares one address, so a whole class asking at once must still get through.
+        if (!allow(ctx.req, "chat-ask", CHAT_ASK_PER_MINUTE)) {
+          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "ถามถี่เกินไป รอสักครู่แล้วถามใหม่นะคะ" });
+        }
         try {
           return await askCampusChat(input.messages, { spoken: input.spoken, atKiosk: input.atKiosk, aiVoice: input.aiVoice, lang: input.lang, position: input.position });
         } catch (error) {
