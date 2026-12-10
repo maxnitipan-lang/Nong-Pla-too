@@ -619,23 +619,29 @@ function listenWithServer(cb) {
     // several times bigger and the AI slower to answer.
     const first = loud.indexOf(true);
     const last = loud.lastIndexOf(true);
-    const pad = Math.ceil((0.3 * sampleRate) / 4096);
+    const pad = Math.ceil((0.5 * sampleRate) / 4096);
     const wav = encodeWav16k(chunks.slice(Math.max(0, first - pad), last + pad + 1), sampleRate);
+    // The AI (Gemini) always does the listening: a slow or failed try is sent once more
+    // instead of switching to the browser's recogniser.
     let res;
-    try {
-      res = await fetch("/api/voice/stt", {
-        method: "POST",
-        headers: { "Content-Type": "audio/wav" },
-        body: wav,
-        signal: AbortSignal.timeout(STT_WAIT_MS),
-      });
-    } catch {
-      // Too slow or no network: the caller tries the browser recogniser for a while.
-      throw Object.assign(new Error("ฟังเสียงช้าเกินไป — ลองพูดอีกครั้งค่ะ"), { stt: true });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (cancelled) return "";
+      try {
+        res = await fetch("/api/voice/stt", {
+          method: "POST",
+          headers: { "Content-Type": "audio/wav" },
+          body: wav,
+          signal: AbortSignal.timeout(STT_WAIT_MS),
+        });
+        if (res.ok || res.status === 429) break;
+      } catch {
+        res = null; // too slow or no network
+      }
     }
-    // stt = the server could not transcribe → the caller may fall back to the browser recogniser.
-    if (res.status === 429) throw Object.assign(new Error("พูดถามบ่อยเกินไป — รอสักครู่แล้วลองใหม่"), { stt: true });
-    if (!res.ok) throw Object.assign(new Error("ฟังเสียงไม่สำเร็จ — ลองพูดใหม่ หรือพิมพ์คำถามแทน"), { stt: true });
+    if (cancelled) return "";
+    if (!res) throw new Error("ฟังเสียงช้าเกินไป — แตะไมค์แล้วลองพูดอีกครั้งค่ะ");
+    if (res.status === 429) throw new Error("พูดถามบ่อยเกินไป — รอสักครู่แล้วลองใหม่ค่ะ");
+    if (!res.ok) throw new Error("ฟังเสียงไม่สำเร็จ — แตะไมค์แล้วลองพูดใหม่ หรือพิมพ์คำถามแทนค่ะ");
     const json = await res.json();
     return (json.text ?? "").trim();
   })();
