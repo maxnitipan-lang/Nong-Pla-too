@@ -19,7 +19,8 @@
 // limited per IP to protect the free-tier quota.
 //
 //   GEMINI_API_KEY / CHAT_API_KEY   same key as the chatbot
-//   TTS_MODEL   default "gemini-3.8-flash-tts"     (Thai-capable; the -lite TTS is not)
+//   TTS_MODEL   default "gemini-3.8-flash-tts"     (Thai-capable; so is the -lite TTS)
+//   TTS_FALLBACK_MODEL  optional second model, used while the first is out of quota
 //   TTS_VOICE   default "Aoede" (female, Nong Platoo's voice) — e.g. "Leda", "Zephyr", "Kore" (female),
 //               "Puck", "Charon" (male) — see https://ai.google.dev/gemini-api/docs/speech-generation
 //
@@ -35,6 +36,9 @@ import { geminiHeaders, geminiOrigin } from "./geminiProxy.js";
 const API_KEY = process.env.GEMINI_API_KEY || process.env.CHAT_API_KEY || "";
 const API_BASE = `${geminiOrigin()}/v1beta`;
 const TTS_MODEL = process.env.TTS_MODEL || "gemini-3.8-flash-tts";
+/** Second Gemini voice model with its own quota: used while the first one's quota is used up. */
+const TTS_FALLBACK_MODEL = (process.env.TTS_FALLBACK_MODEL || "").trim();
+const TTS_MODELS = [TTS_MODEL, TTS_FALLBACK_MODEL].filter((m, i, all) => m && all.indexOf(m) === i);
 const TTS_VOICE = process.env.TTS_VOICE || "Aoede";
 const STT_MODEL = process.env.STT_MODEL || process.env.CHAT_MODEL || "gemini-3.5-flash-lite";
 
@@ -127,15 +131,21 @@ const ttsInFlight = new Map();
  * minute clears by itself (the browser tries again), and we don't hammer a limit that is hit.
  */
 const QUOTA_PAUSE_MS = 20 * 1000;
-let quotaPausedUntil = 0;
-const geminiPaused = () => Date.now() < quotaPausedUntil;
+/** The day's quota is gone: check again every 10 minutes (it comes back when Google resets it). */
+const DAY_QUOTA_PAUSE_MS = 10 * 60 * 1000;
+/** Per model: when it may be asked again. */
+const modelPausedUntil = new Map();
+const modelPaused = m => Date.now() < (modelPausedUntil.get(m) ?? 0);
+const geminiPaused = () => TTS_MODELS.every(modelPaused);
+const quotaPausedUntil = () => Math.min(...TTS_MODELS.map(m => modelPausedUntil.get(m) ?? 0));
 /** No AI voice right now: Azure isn't set up and Gemini's quota is used up. */
 export const aiVoicePaused = () => !isAzureConfigured() && geminiPaused();
 
 /** The voice that speaks first (Azure if set up, else Gemini): stored clips are kept per voice. */
 const AZURE_ID = () => `azure:${AZURE_VOICE}:${AZURE_RATE}`;
-const GEMINI_ID = () => `gemini:${TTS_MODEL}:${TTS_VOICE}`;
-const primaryVoice = () => (isAzureConfigured() ? AZURE_ID() : GEMINI_ID());
+const GEMINI_ID = (model = TTS_MODEL) => `gemini:${model}:${TTS_VOICE}`;
+/** Where stored clips may be: Azure's, or any of the Gemini models' (same Leda voice). */
+const storedVoices = () => (isAzureConfigured() ? [AZURE_ID()] : TTS_MODELS.map(GEMINI_ID));
 
 export function synthesizeSpeech(text) {
   const cached = ttsCache.get(text);
@@ -143,13 +153,15 @@ export function synthesizeSpeech(text) {
   if (ttsInFlight.has(text)) return ttsInFlight.get(text);
   const job = (async () => {
     // Made before (also before a restart): play it from the database, no new cost.
-    const voice = primaryVoice();
-    const stored = await loadSpeech(voice, text);
-    if (stored) return stored;
+    const voices = storedVoices();
+    for (const voice of voices) {
+      const stored = await loadSpeech(voice, text);
+      if (stored) return stored;
+    }
     if (aiVoicePaused()) throw new Error("AI voice paused: quota used up (HTTP 429)");
     const made = await makeSpeech(text);
-    // Only keep clips from the main voice (a backup voice's clip would be filed under the wrong one).
-    if (made.voice === voice) void saveSpeech(voice, text, made.wav);
+    // Keep the clip under the voice that made it (Azure's backup Gemini clips are not kept).
+    if (voices.includes(made.voice)) void saveSpeech(made.voice, text, made.wav);
     return made.wav;
   })()
     .then(wav => {
@@ -184,15 +196,23 @@ async function makeSpeech(text) {
   }
   if (!GEMINI_TTS) throw azureError ?? new Error("ยังไม่ได้ตั้งค่าเสียง AI");
   if (geminiPaused()) throw new Error("AI voice paused: quota used up (HTTP 429)");
-  try {
-    return { wav: await geminiSpeech(forVoice(text, isFemaleAiVoice(TTS_VOICE))), voice: GEMINI_ID() };
-  } catch (error) {
-    if (/HTTP 429/.test(error instanceof Error ? error.message : "")) {
-      quotaPausedUntil = Date.now() + QUOTA_PAUSE_MS;
-      console.warn("[Voice] Gemini voice quota used up (429): paused for 20 seconds");
+  const words = forVoice(text, isFemaleAiVoice(TTS_VOICE));
+  let lastError;
+  // First model with quota left; on a 429 rest that model and try the next.
+  for (const model of TTS_MODELS) {
+    if (modelPaused(model)) continue;
+    try {
+      return { wav: await geminiSpeech(words, model), voice: GEMINI_ID(model) };
+    } catch (error) {
+      lastError = error;
+      const message = error instanceof Error ? error.message : "";
+      if (!/HTTP 429/.test(message)) throw error;
+      const perDay = /per\s*day|PerDay|RPD/i.test(message);
+      modelPausedUntil.set(model, Date.now() + (perDay ? DAY_QUOTA_PAUSE_MS : QUOTA_PAUSE_MS));
+      console.warn(`[Voice] ${model} quota used up (429${perDay ? ", day" : ""}): trying the next model`);
     }
-    throw error;
   }
+  throw lastError ?? new Error("AI voice paused: quota used up (HTTP 429)");
 }
 
 const escapeXml = s => s.replace(/[<>&'"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]);
@@ -219,7 +239,7 @@ export async function azureSpeech(text) {
   return wav;
 }
 
-async function geminiSpeech(text) {
+async function geminiSpeech(text, model = TTS_MODEL) {
   let audio = null;
   let lastError;
   // Current Interactions API first, then the older generateContent shape.
@@ -228,7 +248,7 @@ async function geminiSpeech(text) {
       postJson(
         `${API_BASE}/interactions`,
         {
-          model: TTS_MODEL,
+          model,
           input: [
             {
               type: "user_input",
@@ -243,7 +263,7 @@ async function geminiSpeech(text) {
       ),
     () =>
       postJson(
-        `${API_BASE}/models/${TTS_MODEL}:generateContent`,
+        `${API_BASE}/models/${model}:generateContent`,
         {
           contents: [{ parts: [{ text }] }],
           generationConfig: {
@@ -355,7 +375,7 @@ export function registerVoiceRoutes(app) {
       const message = error instanceof Error ? error.message : String(error);
       if (!aiVoicePaused() || !/paused/.test(message)) console.warn("[Voice] TTS failed:", message);
       // 503 + Retry-After while paused; the browser waits and tries again.
-      if (aiVoicePaused()) res.setHeader("Retry-After", String(Math.ceil((quotaPausedUntil - Date.now()) / 1000)));
+      if (aiVoicePaused()) res.setHeader("Retry-After", String(Math.max(1, Math.ceil((quotaPausedUntil() - Date.now()) / 1000))));
       res.status(aiVoicePaused() ? 503 : 502).json({ error: "สร้างเสียงไม่สำเร็จ" });
     }
   });
