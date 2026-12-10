@@ -261,10 +261,8 @@ export function isEnglishText(text) {
  * makes the same audio in advance, so both must match). English keeps English reading rules.
  */
 export function spokenText(raw) {
-  return isEnglishText(raw) ? speakableEnglish(raw) : playful(cleanForSpeech(raw));
+  return isEnglishText(raw) ? speakableEnglish(raw) : cleanForSpeech(raw);
 }
 
-/** On screen she writes a plain "ค่ะ"; out loud the AI voice stretches it ("ค่าา") so she sounds cheerful. */
-export const playful = (text) => text.replace(/ค่ะ(?![ก-๙])/g, "ค่าา");
 
 export const GREETING_PHRASE = "สวัสดีค่ะ มีอะไรให้ช่วยไหมคะ";

@@ -266,6 +266,8 @@ async function geminiSpeech(text) {
       }
     } catch (error) {
       lastError = error;
+      // Out of quota: the other API shares it, so asking there only burns another request.
+      if (/HTTP 429/.test(error instanceof Error ? error.message : "")) break;
     }
   }
   if (!audio) throw lastError instanceof Error ? lastError : new Error("ไม่ได้รับเสียงจาก AI");

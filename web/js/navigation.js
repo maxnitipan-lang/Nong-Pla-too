@@ -26,6 +26,9 @@ const ARRIVED_M = 12;
 let aiVoice = false;
 void aiVoiceAvailable().then((ok) => (aiVoice = ok));
 
+/** Steps whose voice is made ahead of the walker. */
+const VOICE_AHEAD = 2;
+
 /** What is said for a step: "เลี้ยวซ้าย แล้วเดินต่อ 40 เมตร". */
 function stepWords(step, lang) {
   if (lang === "en") return step.maneuver === "arrive" ? step.instructionEn : `${step.instructionEn}, then continue for ${Math.round(step.distance)} metres`;
@@ -99,11 +102,15 @@ export class CampusNavigation {
     this.set({});
   }
 
-  /** Make every step's spoken words now (AI voice), so each plays instantly at its turn. */
-  prepareVoice() {
+  /**
+   * Make the next steps' spoken words now (AI voice), so each plays at its turn without a wait.
+   * Only a couple ahead: making every step at once used up the voice quota (a few clips a minute)
+   * and held up other visitors' answers.
+   */
+  prepareVoice(from = 0) {
     const { route, lang } = this.state;
     if (!this.voice || !aiVoice || !route?.steps) return;
-    for (const step of route.steps) prepareSpeech(stepWords(step, lang));
+    for (const step of route.steps.slice(from, from + VOICE_AHEAD)) prepareSpeech(stepWords(step, lang));
   }
 
   stopWatch() {
@@ -216,6 +223,7 @@ export class CampusNavigation {
     if (this.voice && stepIndex !== this.spokenStep) {
       this.spokenStep = stepIndex;
       speak(stepWords(route.steps[stepIndex], this.state.lang));
+      this.prepareVoice(stepIndex + 1);
     }
     if (arrived) {
       this.stopWatch();

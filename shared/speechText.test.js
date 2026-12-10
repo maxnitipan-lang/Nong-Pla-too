@@ -68,11 +68,3 @@ describe("spokenText (words sent to the AI voice)", () => {
   });
 });
 
-describe("playful voice", () => {
-  it("stretches a closing ค่ะ out loud but leaves other words alone", async () => {
-    const { spokenText } = await import("./speechText.js");
-    expect(spokenText("ห้องสมุดอยู่ชั้น 1 ค่ะ")).toBe("ห้องสมุดอยู่ชั้น 1 ค่าา");
-    expect(spokenText("ได้ค่ะ ขอบคุณนะคะ")).toBe("ได้ค่าา ขอบคุณนะคะ");
-    expect(spokenText("ค่ะๆ ตารางค่ะเรียน")).toContain("ตารางค่ะเรียน");
-  });
-});
