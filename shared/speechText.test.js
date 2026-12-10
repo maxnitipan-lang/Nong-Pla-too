@@ -19,6 +19,8 @@ describe("pronunciation", () => {
     ["เข้ากับคุณ 89%", "เข้ากับคุณ 89 เปอร์เซ็นต์"],
     ["เวลา 13.30 น.", "เวลา 13 นาฬิกา 30 นาที"],
     ["ร้าน 7-11", "ร้าน เซเว่นอีเลฟเว่น"],
+    ["ร้าน 7-Eleven", "ร้าน เซเว่นอีเลฟเว่น"],
+    ["ห้อง 711 ชั้น 7", "ห้อง 711 ชั้น 7"],
     ["โทร 034-711440", "โทร ศูนย์ สาม สี่, เจ็ด หนึ่ง หนึ่ง สี่ สี่ ศูนย์"],
     ["สายด่วน 1323", "สายด่วน หนึ่ง สาม สอง สาม"],
     ["เปิด 08:00–16:30 น.", "เปิด 8 นาฬิกา ถึง 16 นาฬิกา 30 นาที"],
@@ -63,5 +65,14 @@ describe("spokenText (words sent to the AI voice)", () => {
     const { spokenText } = await import("./speechText.js");
     expect(spokenText("Accounting is in **Building 4 (อาคาร 4)** on floor 3, next to the library 📚")).toBe("Accounting is in Building 4 on floor 3, next to the library");
     expect(spokenText("**อาคาร 4** อยู่ทางซ้ายครับ 👇")).toBe("อาคาร 4 อยู่ทางซ้ายครับ");
+  });
+});
+
+describe("playful voice", () => {
+  it("stretches a closing ค่ะ out loud but leaves other words alone", async () => {
+    const { spokenText } = await import("./speechText.js");
+    expect(spokenText("ห้องสมุดอยู่ชั้น 1 ค่ะ")).toBe("ห้องสมุดอยู่ชั้น 1 ค่าา");
+    expect(spokenText("ได้ค่ะ ขอบคุณนะคะ")).toBe("ได้ค่าา ขอบคุณนะคะ");
+    expect(spokenText("ค่ะๆ ตารางค่ะเรียน")).toContain("ตารางค่ะเรียน");
   });
 });

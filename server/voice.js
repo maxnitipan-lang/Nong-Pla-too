@@ -278,6 +278,7 @@ async function geminiSpeech(text) {
 // ---------------------------------------------------------------------------
 
 export async function transcribeSpeech(wav) {
+  const startedAt = Date.now();
   const json = await postJson(
     `${API_BASE}/models/${STT_MODEL}:generateContent`,
     {
@@ -297,9 +298,11 @@ export async function transcribeSpeech(wav) {
       ],
       generationConfig: { temperature: 0 },
     },
-    30_000
+    20_000
   );
   const text = json.candidates?.[0]?.content?.parts?.map(p => p.text ?? "").join("") ?? "";
+  // How long Google (through the proxy, if set) took: shows in the Render log where the wait is.
+  console.log(`[Voice] STT ${Math.round(wav.length / 1024)} KB audio → ${Date.now() - startedAt} ms`);
   return cleanTranscript(text);
 }
 

@@ -554,6 +554,9 @@ function listenWithBrowser(cb) {
 }
 
 /** Server engine: record 16 kHz WAV until silence, then POST to /api/voice/stt. */
+/** Longest wait for the AI listener before giving up on this question (it used to hang ~30 s). */
+const STT_WAIT_MS = 15_000;
+
 function listenWithServer(cb) {
   let stopNow = null;
   let stopRequested = false;
@@ -565,6 +568,7 @@ function listenWithServer(cb) {
     const { ctx, source, analyser, stream } = mic;
     const processor = ctx.createScriptProcessor(4096, 1, 1);
     const chunks = [];
+    const loud = []; // per chunk: was someone speaking? (used to cut the silence before sending)
     const cleanupMeter = startLevelMeter(analyser, cb.onLevel);
 
     // Voice activity detection with an adaptive noise floor.
@@ -589,7 +593,9 @@ function listenWithServer(cb) {
           quietest = Math.min(quietest, level);
           noiseFloor = Math.min(0.05, Math.max(0.01, quietest * 1.5));
         }
-        if (level > Math.max(0.02, noiseFloor * 2.5)) {
+        const isLoud = level > Math.max(0.02, noiseFloor * 2.5);
+        loud.push(isLoud);
+        if (isLoud) {
           heardSpeech = true;
           lastLoud = now;
         }
@@ -609,8 +615,24 @@ function listenWithServer(cb) {
     if (cancelled || !heardSpeech) return "";
 
     cb.onProcessing?.();
-    const wav = encodeWav16k(chunks, sampleRate);
-    const res = await fetch("/api/voice/stt", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav });
+    // Send only the speech (plus a little air): the silence before and after made the file
+    // several times bigger and the AI slower to answer.
+    const first = loud.indexOf(true);
+    const last = loud.lastIndexOf(true);
+    const pad = Math.ceil((0.3 * sampleRate) / 4096);
+    const wav = encodeWav16k(chunks.slice(Math.max(0, first - pad), last + pad + 1), sampleRate);
+    let res;
+    try {
+      res = await fetch("/api/voice/stt", {
+        method: "POST",
+        headers: { "Content-Type": "audio/wav" },
+        body: wav,
+        signal: AbortSignal.timeout(STT_WAIT_MS),
+      });
+    } catch {
+      // Too slow or no network: the caller tries the browser recogniser for a while.
+      throw Object.assign(new Error("ฟังเสียงช้าเกินไป — ลองพูดอีกครั้งค่ะ"), { stt: true });
+    }
     // stt = the server could not transcribe → the caller may fall back to the browser recogniser.
     if (res.status === 429) throw Object.assign(new Error("พูดถามบ่อยเกินไป — รอสักครู่แล้วลองใหม่"), { stt: true });
     if (!res.ok) throw Object.assign(new Error("ฟังเสียงไม่สำเร็จ — ลองพูดใหม่ หรือพิมพ์คำถามแทน"), { stt: true });

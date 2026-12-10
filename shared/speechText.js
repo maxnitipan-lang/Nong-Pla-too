@@ -104,8 +104,8 @@ export function pronounce(text) {
     .replace(/(?<![ก-๙])ต\.\s*(?=[ก-๙])/g, "ตำบล")
     .replace(/(?<![ก-๙])อ\.\s*(?=[ก-๙])/g, "อาจารย์")
     .replace(/(?<![ก-๙])ร\.\s*(\d)/g, "รัชกาลที่ $1");
-  // The shop "7-11" is a name, not a range.
-  t = t.replace(/(?<!\d)7-?(?:11|Eleven)(?!\d)/gi, "เซเว่นอีเลฟเว่น");
+  // The shop "7-11" / "7-Eleven" is a name, not a range. Plain "711" (a room, part of a phone number) stays a number.
+  t = t.replace(/(?<![\d-])(?:7[-\s]?Eleven|7[-\s]11)(?![\d-])/gi, "เซเว่นอีเลฟเว่น");
   // "89%" → "89 เปอร์เซ็นต์"; "2D / 3D" → "ทูดี / ทรีดี".
   t = t.replace(/(\d)\s*%/g, "$1 เปอร์เซ็นต์").replace(/\b2D\b/g, "ทูดี").replace(/\b3D\b/g, "ทรีดี");
   for (const [word, spoken] of ENGLISH_WORDS) t = t.replace(new RegExp(`\\b${escapeRe(word)}\\b`, "g"), spoken);
@@ -261,7 +261,10 @@ export function isEnglishText(text) {
  * makes the same audio in advance, so both must match). English keeps English reading rules.
  */
 export function spokenText(raw) {
-  return isEnglishText(raw) ? speakableEnglish(raw) : cleanForSpeech(raw);
+  return isEnglishText(raw) ? speakableEnglish(raw) : playful(cleanForSpeech(raw));
 }
 
-export const GREETING_PHRASE = "สวัสดีครับ ผมน้องปลาทู ยินดีต้อนรับสู่วิทยาลัยเทคนิคสมุทรสงครามครับ";
+/** On screen she writes a plain "ค่ะ"; out loud the AI voice stretches it ("ค่าา") so she sounds cheerful. */
+export const playful = (text) => text.replace(/ค่ะ(?![ก-๙])/g, "ค่าา");
+
+export const GREETING_PHRASE = "สวัสดีค่ะ มีอะไรให้ช่วยไหมคะ";
