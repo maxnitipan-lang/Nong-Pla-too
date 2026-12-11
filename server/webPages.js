@@ -38,6 +38,10 @@ export function registerWebPages(app) {
       maxAge: 0,
       setHeaders: (res, file) => {
         if (file.endsWith("sw.js")) res.setHeader("Cache-Control", "no-cache");
+        // Pictures, icons and third-party libraries rarely change: keep them a day, so opening a
+        // page doesn't re-check dozens of files. Our own scripts and styles still re-check each load.
+        else if (/[\\/]vendor[\\/]|\.(webp|png|jpe?g|svg|gif|ico|woff2?)$/i.test(file))
+          res.setHeader("Cache-Control", "public, max-age=86400");
       },
     })
   );
