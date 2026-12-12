@@ -28,7 +28,7 @@ import { geminiHeaders, geminiOrigin } from "./geminiProxy.js";
 import { asksAboutPlace, cleanPosition, describePlace, usableSpot, whereAmIAnswer } from "./userPlace.js";
 
 /** The words the browser will ask the AI voice for (chat.js speakReply → voice.js speak), made in advance. */
-const replySpeech = (reply) => spokenText(voiceSummary(reply, 450, isEnglishText(reply)));
+const replySpeech = (reply) => spokenText(voiceSummary(reply, undefined, isEnglishText(reply)));
 
 const CHAT_BASE_URL = process.env.CHAT_BASE_URL || `${geminiOrigin()}/v1beta/openai`;
 /** Worker secret header — only for Gemini, never sent to another provider set in CHAT_BASE_URL. */

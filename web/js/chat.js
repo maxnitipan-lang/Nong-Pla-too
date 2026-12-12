@@ -46,6 +46,7 @@ const PHASE_TEXT = {
   listening: "กำลังฟัง… พูดได้เลยค่ะ",
   transcribing: "กำลังเข้าใจคำถาม…",
   thinking: "น้องปลาทูกำลังคิด…",
+  preparing: "กำลังเตรียมเสียง…",
   speaking: "กำลังพูด — แตะปุ่มเพื่อหยุด",
 };
 /** Buttons a reply can show (the server names them; unknown names are ignored). */
@@ -232,11 +233,12 @@ export class PlatooChat {
   async speakReply(text, session) {
     // Long replies: read the first sentences, the rest stays on the screen. The text goes to the
     // voice as written (ครับ / ผม): the voice code turns it into ค่ะ / หนู once it knows the voice.
-    text = voiceSummary(text, 450, isEnglishText(text));
+    text = voiceSummary(text, undefined, isEnglishText(text));
     const s = this.s.settings;
     if (!s.speakReplies) { if (session === this.session) this.set({ phase: "idle" }); return; }
-    // The AI voice takes a few seconds to arrive — stay on "กำลังคิด…" until sound actually plays.
-    this.set({ phase: "thinking" });
+    // The answer is already on the screen: don't look busy while the voice is made (it takes
+    // a few seconds). "preparing" lets the visitor read, type or tap the mic straight away.
+    this.set({ phase: "preparing" });
     try {
       const speech = speak(text, {
         engine: this.engine,
@@ -249,7 +251,8 @@ export class PlatooChat {
       // No sound on this device: the answer is already on the screen, so just stay quiet.
       console.warn("[voice] could not speak", error);
     }
-    if (session === this.session) this.set({ phase: "idle" });
+    // Only if this reply still owns the screen (a new question may already be "thinking").
+    if (session === this.session && (this.s.phase === "preparing" || this.s.phase === "speaking")) this.set({ phase: "idle" });
   }
 
   async ask(question, fromVoice) {
@@ -369,7 +372,8 @@ export class PlatooChat {
     const { phase } = this.s;
     if (phase === "listening") this.listening?.stop(); // done talking → use what was heard
     else if (phase === "speaking") this.stopAll(); // tap while speaking = stop talking
-    else if (phase === "idle") {
+    else if (phase === "idle" || phase === "preparing") {
+      if (phase === "preparing") this.stopAll(); // a new question: drop the voice still being made
       this.misses = 0;
       this.startListening();
     } else this.stopAll();
@@ -504,7 +508,7 @@ export class PlatooChat {
         const session = this.session;
         unlockAudio();
         this.set({ phase: "speaking" });
-        void speak(voiceSummary(message.content, 450, isEnglishText(message.content)), { engine: this.engine, rate: s.settings.rate }).done.then(() => session === this.session && this.set({ phase: "idle" }));
+        void speak(voiceSummary(message.content, undefined, isEnglishText(message.content)), { engine: this.engine, rate: s.settings.rate }).done.then(() => session === this.session && this.set({ phase: "idle" }));
         break;
       }
       case "open-map":

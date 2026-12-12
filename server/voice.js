@@ -352,7 +352,7 @@ export function cleanTranscript(raw) {
 
 export function registerVoiceRoutes(app) {
   // Make the common phrases' voice in the background shortly after start-up (not in tests).
-  if (process.env.NODE_ENV !== "test" && !process.env.VITEST) setTimeout(() => void warmVoiceCache().catch(() => undefined), 15_000).unref?.();
+  if (process.env.NODE_ENV !== "test" && !process.env.VITEST) scheduleVoiceWarming();
   app.get("/api/voice/status", (_req, res) => {
     // ai = the server can speak. It stays true while the quota is used up: clips already in the
     // database keep playing, and a new sentence gets a quick 503 so the browser uses its own voice.
@@ -404,44 +404,58 @@ export function registerVoiceRoutes(app) {
 // Voice made in advance
 // ---------------------------------------------------------------------------
 
+/** Ready-made answers whose voice is made ahead: what visitors at the kiosk ask most. */
+const WARM_CATEGORIES = ["ทักทาย", "ข้อมูลวิทยาลัย", "บริการนักเรียน", "บริการผู้มาติดต่อ", "การสมัครเรียน", "สาขาวิชา", "เกี่ยวกับน้องปลาทู"];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /**
- * Google takes ~6 s to make any sentence, however short. Make the voice for the
- * greeting and the most-asked ready-made answers once at start-up, so those
- * play instantly. The text must match what the browser sends (chat.js speakReply → voiceSummary →
- * spokenText), otherwise the cache would never match. Gemini: one new clip every 10 s (its voice model
- * allows only a few requests a minute — every 2 s used the quota up at start-up); stops on quota errors.
- * With a database, each phrase is paid for once and comes from the database after a restart.
+ * Google takes ~5 s to make any sentence, however short. Make the voice for the greeting and the
+ * ready-made answers ahead, so those play instantly. The text must match what the browser sends
+ * (chat.js speakReply → voiceSummary → spokenText), otherwise the stored clip would never match.
+ * Gemini: one new clip every 10 s, at most `limit` NEW clips per run (its voice model allows only
+ * 100 a day, and visitors need the rest); clips already stored are loaded without counting. With a
+ * database the run repeats every day, so the whole list is ready after a few days.
  */
 export async function warmVoiceCache({
   gapMs = isAzureConfigured() ? 300 : Number(process.env.VOICE_PREWARM_GAP_MS) || 10_000,
-  // Azure (fast, large free tier) or a database to keep the clips: pre-make the common answers too.
+  // Azure (fast, large free tier) or a database to keep the clips: pre-make the answers too.
   // Gemini without a database: greeting only (it would be paid again after every restart).
-  limit = Number(process.env.VOICE_PREWARM_LIMIT ?? (isAzureConfigured() || process.env.DATABASE_URL ? 40 : 1)),
+  limit = Number(process.env.VOICE_PREWARM_LIMIT ?? (isAzureConfigured() ? 200 : process.env.DATABASE_URL ? 30 : 1)),
 } = {}) {
-  if (!isVoiceConfigured()) return { made: 0 };
+  if (!isVoiceConfigured() || limit <= 0) return { made: 0, total: 0 };
   const [{ isEnglishText, spokenText, voiceSummary, GREETING_PHRASE }, { readyAnswerTexts }, { getCampusSettings }] =
     await Promise.all([import("../shared/speechText.js"), import("./chatFaq.js"), import("./db.js")]);
   const settings = await getCampusSettings().catch(() => null);
-  const texts = [GREETING_PHRASE, ...(settings ? readyAnswerTexts(settings) : [])];
+  const texts = [GREETING_PHRASE, ...(settings ? readyAnswerTexts(settings, WARM_CATEGORIES) : [])];
   // Whole answers, shortened and cleaned exactly as the browser does before asking for the voice.
-  const asSpoken = t => spokenText(voiceSummary(t, 450, isEnglishText(t)));
-  const pieces = [...new Set(texts.map(asSpoken))].filter(Boolean).slice(0, limit);
+  const asSpoken = t => spokenText(voiceSummary(t, undefined, isEnglishText(t)));
+  const pieces = [...new Set(texts.map(asSpoken))].filter(Boolean).slice(0, TTS_CACHE_MAX);
   let made = 0;
+  let ready = 0;
   for (const piece of pieces) {
-    if (ttsCache.has(piece)) continue;
+    if (made >= limit) break;
+    if (ttsCache.has(piece)) { ready++; continue; }
     const started = Date.now();
     try {
       await synthesizeSpeech(piece);
-      made++;
-      // Back within a moment = it came from the database, not Google: no need to wait.
+      ready++;
+      // Back within a moment = it came from the database, not Google: free, no need to wait.
       if (Date.now() - started < 1500) continue;
+      made++;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.warn(`[Voice] pre-made voice stopped after ${made}: ${message.slice(0, 120)}`);
-      if (/429|quota|exhausted/i.test(message)) break;
+      console.warn(`[Voice] pre-made voice stopped after ${made} new: ${message.slice(0, 120)}`);
+      if (/429|quota|exhausted|paused/i.test(message)) break;
     }
     await new Promise(r => setTimeout(r, gapMs));
   }
-  console.log(`[Voice] pre-made voice for ${made} of ${pieces.length} phrases`);
-  return { made, total: pieces.length };
+  console.log(`[Voice] voice ready for ${ready} of ${pieces.length} phrases (${made} new)`);
+  return { made, ready, total: pieces.length };
+}
+
+/** Start-up, then once a day (the server may run for weeks): finish the list a little each day. */
+function scheduleVoiceWarming() {
+  const run = () => void warmVoiceCache().catch(() => undefined);
+  setTimeout(run, 15_000).unref?.();
+  if (process.env.DATABASE_URL || isAzureConfigured()) setInterval(run, DAY_MS).unref?.();
 }

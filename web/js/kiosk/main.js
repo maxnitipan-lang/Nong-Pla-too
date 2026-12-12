@@ -33,6 +33,7 @@ const phases = {
   listening: ["กำลังฟังอยู่ค่ะ", "jump", "listen", "พูดจบแล้ว"],
   transcribing: ["กำลังแปลงเสียง", "search", "wait", "หยุด"],
   thinking: ["กำลังค้นหาข้อมูล", "search", "wait", "หยุด"],
+  preparing: ["กำลังเตรียมเสียง…", "point", "answered", "แตะเพื่อพูด"],
   speaking: ["กำลังอ่านคำตอบ", "point", "talk", "หยุดพูด"],
 };
 export function mountKiosk({
@@ -420,7 +421,7 @@ export function mountKiosk({
   $("#sound").onclick = () => {
     unlockAudio();
     const enabled = !chat.s.settings.speakReplies;
-    if (chat.s.phase === "speaking") chat.stopAll();
+    if (chat.s.phase === "speaking" || chat.s.phase === "preparing") chat.stopAll();
     chat.set({ settings: { ...chat.s.settings, speakReplies: enabled } });
     if (enabled && chat.s.phase === "idle" && inChat())
       void chat.speakReply(

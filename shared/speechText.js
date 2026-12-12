@@ -194,7 +194,10 @@ function cutPoint(text, max) {
  * What the voice reads of a long reply: the first sentences up to about `max` characters,
  * then "the rest is on the screen". The full reply stays on the screen.
  */
-export function voiceSummary(text, max = 450, english = false) {
+/** How much of a reply the voice reads (about two sentences). Shorter = the voice arrives sooner. */
+export const SPOKEN_MAX = 150;
+
+export function voiceSummary(text, max = SPOKEN_MAX, english = false) {
   const t = String(text ?? "").trim();
   if (t.length <= max) return t;
   const head = t.slice(0, max);
