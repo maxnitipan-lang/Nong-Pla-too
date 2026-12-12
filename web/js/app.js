@@ -4,7 +4,7 @@
 //   phone: GPS distance, live turn-by-turn navigation, deep links from the kiosk QR
 // Same screens for both: home, map, news, departments (the Figma design).
 
-import { CAMPUS_BUILDINGS, CAMPUS_CATEGORIES, CAMPUS_OVERVIEW, DEFAULT_DEPARTMENTS } from "/shared/campus.js";
+import { CAMPUS_BUILDINGS, CAMPUS_CATEGORIES, CAMPUS_NEWS, CAMPUS_OVERVIEW, DEFAULT_DEPARTMENTS } from "/shared/campus.js";
 import { BACHELOR_PROGRAMMES, COLLEGE_FACTS, PROGRAMMES, PROGRAMMES_AS_OF } from "/shared/collegeFacts.js";
 import { DEPARTMENT_GROUPS, withDepartmentInfo } from "/shared/departmentInfo.js";
 import { QUIZ_AXES, QUIZ_DEEP_PROMPTS, QUIZ_DEPARTMENTS, QUIZ_IDS, QUIZ_QUESTIONS, QUIZ_TOTAL, newQuiz, parseQuizResult, quizAnswer, quizBack, quizEntryIndex, quizImage, quizResultCode, quizStage } from "/shared/departmentQuiz.js";
@@ -38,6 +38,7 @@ const NAV_ITEMS = [
 ];
 
 const params = new URLSearchParams(window.location.search);
+let kioskV2 = null;
 /** Kiosk resets after this long without a touch (90 s; ?idle=5 sets 5 s for testing). */
 const IDLE_MS = (Number(params.get("idle")) || 90) * 1000;
 /** ?pq=… : a game result someone shared (the QR on the card or on the kiosk). */
@@ -46,7 +47,10 @@ const sharedQuizResult = parseQuizResult(params.get("pq"));
 /* ------------------------------------------------------------------ state */
 
 const state = {
-  view: params.get("place") ? "map" : sharedQuizResult ? "departments" : "home",
+  view: params.get("place") || (KIOSK && params.get("map") === "3d") ? "map"
+    : sharedQuizResult ? "departments"
+    : KIOSK && ["departments", "news"].includes(params.get("view")) ? params.get("view")
+    : "home",
   selectedId: params.get("place"),
   buildings: savedBuildings() ?? CAMPUS_BUILDINGS,
   news: savedNews() ?? [],
@@ -95,7 +99,8 @@ const BUILDING_IMAGES = {
   "discipline-dept": "/images/buildings/discipline-dept.jpg",
   "director-office": "/images/buildings/director-office.jpg",
 };
-const buildingLogo = (b) => BUILDING_IMAGES[b.id] ?? departmentsOf(b).map(logoOf).find(Boolean) ?? null;
+const placeBadges = new Set(["football-field","fix-it-center","school-bank","plernfae-cafe","ict-building","building-10","commerce","canteen","personnel-registration"]);
+const buildingLogo = (b) => kioskV2 && placeBadges.has(b.id) ? "/icons/" + b.id + ".svg" : BUILDING_IMAGES[b.id] ?? departmentsOf(b).map(logoOf).find(Boolean) ?? null;
 /** Buildings without a department logo (offices, shared spaces) get an icon on their map pin. */
 const BUILDING_ICONS = {
   "general-subjects": "book",
@@ -188,6 +193,7 @@ function walkEstimate() {
 
 /** Open the น้องปลาทู panel (js/chat.js); voice = start listening straight away. */
 function openChat(voice) {
+  if (kioskV2) {kioskV2.openChat(); if (voice) kioskV2.mic(); return;}
   window.dispatchEvent(new Event(voice ? "nongplatoo:voice" : "nongplatoo:open"));
 }
 
@@ -990,15 +996,19 @@ function departmentsHtml() {
 
   return html`<main class="page-shell content-page">
     <div class="page-title">
-      <span class="title-icon mint">${raw(icon("school"))}</span>
+      <span class="title-icon mint">${raw(kioskV2
+        ? '<img class="study-art" src="/icons/study.svg" alt="" width="54" height="54">'
+        : icon("school"))}</span>
       <div><span>เรียนรู้จากการลงมือทำ</span><h1>ค้นพบสาขาที่เหมาะกับคุณ</h1></div>
       <img class="section-mascot department-heading-mascot" src="/mascots/globe.webp" alt="" aria-hidden="true" />
     </div>
     <p class="page-intro">สำรวจหลักสูตรสายอาชีพที่ตอบโจทย์อนาคต พร้อมห้องปฏิบัติการและอุปกรณ์จริง</p>
     <button class="dept-quiz-cta" data-action="dept-quiz">
-      <span class="quiz-cta-icons" aria-hidden="true">${raw(["wrench", "laptop", "chef", "bolt", "palette"].map((n) => `<i>${icon(n)}</i>`).join(""))}</span>
+      <span class="quiz-cta-icons" aria-hidden="true">${raw(kioskV2
+        ? ["auto", "food", "dig"].map(id => `<i><img src="${quizImage(id, true)}" alt=""></i>`).join("")
+        : ["wrench", "laptop", "chef", "bolt", "palette"].map((n) => `<i>${icon(n)}</i>`).join(""))}</span>
       <img src="/mascots/search.webp" alt="" aria-hidden="true" />
-      <span class="quiz-cta-text"><em>${raw(icon("gamepad"))} เกมทายสาขา</em><strong>คุณคือน้องปลาทูสาขาไหน?</strong><small>ตอบ ${QUIZ_TOTAL} ข้อ ประมาณ 2 นาที แล้วมาดูว่าคุณเป็นน้องปลาทูสาขาไหนใน ${QUIZ_IDS.length} สาขา</small></span>
+      <span class="quiz-cta-text"><em>${raw(icon("gamepad"))} เกมทายสาขา</em><strong>คุณคือน้องปลาทูสาขาไหน?</strong><small>${kioskV2 ? `ตอบ ${QUIZ_TOTAL} ข้อ ใช้เวลาประมาณ 2 นาที` : `ตอบ ${QUIZ_TOTAL} ข้อ ประมาณ 2 นาที แล้วมาดูว่าคุณเป็นน้องปลาทูสาขาไหนใน ${QUIZ_IDS.length} สาขา`}</small></span>
       <span class="quiz-cta-play">เริ่มเล่น ${raw(icon("play"))}</span>
     </button>
     ${filterBar}
@@ -1024,6 +1034,7 @@ function attractHtml() {
 /* ------------------------------------------------------------------ rendering */
 
 function render() {
+  if (kioskV2?.show(state.view)) return;
   const root = $("#root");
   root.dataset.theme = state.theme;
   // The page being shown (CSS uses it, e.g. the round "ถามน้องปลาทู" button on the map).
@@ -1033,7 +1044,8 @@ function render() {
     map?.destroy();
     map = null;
   }
-  $("#app").innerHTML = headerHtml() + (state.view === "map" ? mapShellHtml() : views[state.view]()) + chromeHtml();
+  const page = state.view === "map" ? mapShellHtml() : views[state.view]();
+  $("#app").innerHTML = kioskV2 ? page : headerHtml() + page + chromeHtml();
   if (state.view === "map") mountMap();
   $("#attract").innerHTML = KIOSK && state.idle ? attractHtml() : "";
   void fillQrCodes(root);
@@ -1042,6 +1054,7 @@ function render() {
 
 /** Small updates that don't rebuild the screen (keeps the map and typing focus). */
 function refresh() {
+  if (kioskV2) return;
   if (state.view === "map") updateMap();
   else if (state.view === "home") {
     const stats = document.querySelectorAll(".kiosk-stats strong");
@@ -1051,6 +1064,10 @@ function refresh() {
 }
 
 function go(view) {
+  if (kioskV2 && view !== state.view) {
+    if (state.view === "departments") state.deptQuiz = null;
+    if (state.view === "news") state.openNews = null;
+  }
   state.view = view;
   state.listOpen = false;
   state.openDepartment = null;
@@ -1308,6 +1325,7 @@ const actions = {
     if (nav.state.targetId && nav.state.targetId !== el.dataset.id) nav.clear();
     state.selectedId = el.dataset.id;
     go("map");
+    kioskV2?.select(state.selectedId);
   },
   install: async () => {
     const prompt = state.installPrompt;
@@ -1389,7 +1407,7 @@ let idleTimer = null;
 function armIdle() {
   if (!KIOSK) return;
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(goIdle, IDLE_MS);
+  idleTimer = setTimeout(() => kioskV2 ? kioskV2.warn() : goIdle(), IDLE_MS);
 }
 function goIdle() {
   // Wipe the visitor's session for the next person.
@@ -1445,14 +1463,17 @@ async function loadData() {
     loadWalkNetwork(fallbackNetwork),
   ]);
   state.buildings = buildings?.length ? buildings : CAMPUS_BUILDINGS;
-  state.news = news ?? [];
-  const walkNet = network ?? fallbackNetwork;
+  // Never present the built-in development examples as current college announcements.
+  state.news = kioskV2 ? (news ?? []).filter(item => !CAMPUS_NEWS.some(sample => sample.id === item.id && sample.title === item.title)) : (news ?? []);
+  // The static map and its bundled default graph are deployed together. Preserve admin overrides.
+  const walkNet = network?.source === "default" && defaultNetwork ? defaultNetwork : network ?? fallbackNetwork;
   // A kiosk PC has no GPS: with no spot saved in admin, start routes at the main gate.
   const gate = walkNet?.nodes?.find((n) => n.gate);
   state.kiosk = KIOSK
     ? settings?.kiosk ?? (gate ? { name: gate.name || "ประตูวิทยาลัย", lat: gate.lat, lng: gate.lng, fallback: true } : null)
     : null;
   nav.setNetwork(walkNet);
+  kioskV2?.sync(walkNet);
   nav.setFixedStart(state.kiosk);
 }
 
@@ -1464,10 +1485,26 @@ async function reloadData() {
 }
 
 async function start() {
+  // The chat panel lives outside #app, so re-drawing the screens never resets the conversation.
+  const chat = createChat({ atKiosk: KIOSK, onShowRoute: (id, lang) => startNavigation(id, lang), onOpenMap: () => go("map"), onAction: runChatAction, getPosition: chatPosition });
+  if (KIOSK && params.get("classic") !== "1") {
+    try {
+      const { mountKiosk } = await import("./kiosk/main.js");
+      kioskV2 = mountKiosk({markerHtml, newsKind, newsWhen, newsUrl: COLLEGE_NEWS_URL, chat, state, go, runChatAction, buildingLogo, shareOrigin, armIdle,
+        network: nav.network, onReset() {
+          Object.assign(state, { selectedId:null, query:"", openDepartment:null, openNews:null, newsKind:"", deptGroup:"", deptQuiz:null, view:"home" });
+          go("home");
+          void reloadData();
+        }
+      });
+    } catch (error) {
+      console.warn("Kiosk V2 unavailable, using classic view",error);
+      document.getElementById("kiosk-v2")?.remove();
+      chat.inline = null;
+    }
+  }
   render();
   introduceFloatingButton();
-  // The chat panel lives outside #app, so re-drawing the screens never resets the conversation.
-  createChat({ atKiosk: KIOSK, onShowRoute: (id, lang) => startNavigation(id, lang), onOpenMap: () => go("map"), onAction: runChatAction, getPosition: chatPosition });
   armIdle();
   startGpsWatch();
   if (params.get("voice") === "1") setTimeout(() => openChat(true), 600);

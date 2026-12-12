@@ -8,7 +8,18 @@ setFootprints(JSON.parse(readFileSync(new URL("../../shared/data/campusFootprint
 
 describe("3D campus map — building placement", () => {
   const project = makeProjector(CAMPUS_OVERVIEW.mapCenter);
-  const { placed } = placeBuildings(CAMPUS_BUILDINGS, project);
+  const { placed, context } = placeBuildings(CAMPUS_BUILDINGS, project);
+
+  it("keeps unsupported slabs between the lawn and adjoining paving", () => {
+    const slabs = context.filter(p => p.roofOnly);
+    expect(slabs.length).toBeGreaterThan(0);
+    for (const slab of slabs) {
+      expect(slab.height).toBeGreaterThan(0.12);
+      expect(slab.height).toBeLessThan(0.16);
+      expect(slab.anchor.y).toBe(slab.height);
+      expect(slab.ids).toEqual([]);
+    }
+  });
 
   it("draws every campus building that has a pin", () => {
     const drawn = new Set(placed.flatMap(p => p.ids));

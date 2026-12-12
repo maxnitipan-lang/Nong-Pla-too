@@ -298,10 +298,11 @@
   },
   {
    "id": "entrance-general-subjects",
-   "lat": 13.4189665,
-   "lng": 100.0103484,
+   "lat": 13.4189914,
+   "lng": 100.0103414,
    "buildingId": "general-subjects",
-   "name": "สามัญสัมพันธ์"
+   "name": "สามัญสัมพันธ์",
+   "entranceLabel": "ฝั่งตะวันตก"
   },
   {
    "id": "j-commerce",
@@ -310,8 +311,8 @@
   },
   {
    "id": "entrance-commerce",
-   "lat": 13.4187456,
-   "lng": 100.0103456,
+   "lat": 13.41875292,
+   "lng": 100.01037664,
    "buildingId": "commerce",
    "name": "พาณิชยกรรม"
   },
@@ -358,10 +359,11 @@
   },
   {
    "id": "entrance-building-85",
-   "lat": 13.4191766,
-   "lng": 100.0101185,
+   "lat": 13.4191014,
+   "lng": 100.0101401,
    "buildingId": "building-85",
-   "name": "อาคาร 85 ปี"
+   "name": "อาคาร 85 ปี",
+   "entranceLabel": "ฝั่งใต้"
   },
   {
    "id": "j-ivec-central-5",
@@ -370,10 +372,11 @@
   },
   {
    "id": "entrance-ivec-central-5",
-   "lat": 13.4196921,
-   "lng": 100.0106649,
+   "lat": 13.41971539,
+   "lng": 100.01075196,
    "buildingId": "ivec-central-5",
-   "name": "สอฐ.ภาคกลาง 5"
+   "name": "สอฐ.ภาคกลาง 5",
+   "entranceLabel": "ฝั่งตะวันออก"
   },
   {
    "id": "j-auditorium",
@@ -382,10 +385,11 @@
   },
   {
    "id": "entrance-auditorium",
-   "lat": 13.4193067,
-   "lng": 100.010882,
+   "lat": 13.41936039,
+   "lng": 100.01104902,
    "buildingId": "auditorium",
-   "name": "หอประชุม / โรงอาหาร"
+   "name": "หอประชุม / โรงอาหาร",
+   "entranceLabel": "ฝั่งตะวันออก"
   },
   {
    "id": "j-activity-building",
@@ -406,10 +410,11 @@
   },
   {
    "id": "entrance-building-1",
-   "lat": 13.4195378,
-   "lng": 100.0099807,
+   "lat": 13.41957913,
+   "lng": 100.0099685,
    "buildingId": "building-1",
-   "name": "อาคาร 1"
+   "name": "อาคาร 1",
+   "entranceLabel": "ฝั่งเหนือ"
   },
   {
    "id": "j-parking-1",
@@ -461,10 +466,11 @@
   },
   {
    "id": "entrance-personnel-registration",
-   "lat": 13.4195567,
-   "lng": 100.0104247,
+   "lat": 13.41955896,
+   "lng": 100.01042404,
    "buildingId": "personnel-registration",
-   "name": "บุคคล / ทะเบียน"
+   "name": "บุคคล / ทะเบียน",
+   "entranceLabel": "ฝั่งเหนือ"
   },
   {
    "id": "j-supplies-dept",
@@ -501,6 +507,134 @@
    "lng": 100.0096992,
    "buildingId": "director-office",
    "name": "ห้อง ผอ."
+  },
+  {
+   "id": "j-court-north",
+   "lat": 13.41986472,
+   "lng": 100.01073901
+  },
+  {
+   "id": "j-court-south",
+   "lat": 13.41956623,
+   "lng": 100.01082008
+  },
+  {
+   "id": "j-walk-nw",
+   "lat": 13.41920719,
+   "lng": 100.00973283
+  },
+  {
+   "id": "j-walk-sw",
+   "lat": 13.41896816,
+   "lng": 100.00995374
+  },
+  {
+   "id": "j-walk-circle",
+   "lat": 13.41976415,
+   "lng": 100.01026452
+  },
+  {
+   "id": "j-walk-one",
+   "lat": 13.4192966,
+   "lng": 100.01005124
+  },
+  {
+   "id": "j-walk-85",
+   "lat": 13.41933349,
+   "lng": 100.01018262
+  },
+  {
+   "id": "j-walk-cross",
+   "lat": 13.41938746,
+   "lng": 100.01037482
+  },
+  {
+   "id": "j-walk-reg",
+   "lat": 13.41942772,
+   "lng": 100.01051819
+  },
+  {
+   "id": "j-walk-ne",
+   "lat": 13.41944068,
+   "lng": 100.01056435
+  },
+  {
+   "id": "j-walk-hall",
+   "lat": 13.41924073,
+   "lng": 100.0106229
+  },
+  {
+   "id": "j-walk-se",
+   "lat": 13.41916249,
+   "lng": 100.01064581
+  },
+  {
+   "id": "j-walk-85-back",
+   "lat": 13.41902663,
+   "lng": 100.01016199
+  },
+  {
+   "id": "j-walk-general",
+   "lat": 13.41907051,
+   "lng": 100.01031823
+  },
+  {
+   "id": "j-walk-court",
+   "lat": 13.41947134,
+   "lng": 100.01067355
+  },
+  {
+   "id": "entrance-building-1-south",
+   "lat": 13.41944482,
+   "lng": 100.01000783,
+   "buildingId": "building-1",
+   "name": "อาคาร 1",
+   "entranceLabel": "ฝั่งใต้"
+  },
+  {
+   "id": "entrance-registration-south",
+   "lat": 13.41948683,
+   "lng": 100.01050088,
+   "buildingId": "personnel-registration",
+   "name": "บุคคล / ทะเบียน",
+   "entranceLabel": "ฝั่งใต้"
+  },
+  {
+   "id": "entrance-building-85-north",
+   "lat": 13.41926742,
+   "lng": 100.01020197,
+   "buildingId": "building-85",
+   "name": "อาคาร 85 ปี",
+   "entranceLabel": "ฝั่งเหนือ"
+  },
+  {
+   "id": "entrance-auditorium-west",
+   "lat": 13.41927189,
+   "lng": 100.01073387,
+   "buildingId": "auditorium",
+   "name": "หอประชุม / โรงอาหาร",
+   "entranceLabel": "ฝั่งตะวันตก"
+  },
+  {
+   "id": "entrance-general-east",
+   "lat": 13.41907904,
+   "lng": 100.01067025,
+   "buildingId": "general-subjects",
+   "name": "สามัญสัมพันธ์",
+   "entranceLabel": "ฝั่งตะวันออก"
+  },
+  {
+   "id": "j-walk-ivec",
+   "lat": 13.4195364,
+   "lng": 100.01071887
+  },
+  {
+   "id": "entrance-ivec-south",
+   "lat": 13.41956368,
+   "lng": 100.01071088,
+   "buildingId": "ivec-central-5",
+   "name": "สอฐ.ภาคกลาง 5",
+   "entranceLabel": "ฝั่งใต้"
   }
  ],
  "edges": [
@@ -630,7 +764,15 @@
   },
   {
    "a": "osm-7755990641",
+   "b": "j-court-north"
+  },
+  {
+   "a": "j-court-north",
    "b": "osm-5039553234"
+  },
+  {
+   "a": "osm-7755990646",
+   "b": "j-court-north"
   },
   {
    "a": "osm-5039553234",
@@ -683,14 +825,6 @@
   {
    "a": "j-director-office",
    "b": "osm-5039553236"
-  },
-  {
-   "a": "osm-5039553236",
-   "b": "j-building-85"
-  },
-  {
-   "a": "j-building-85",
-   "b": "j-general-subjects"
   },
   {
    "a": "j-general-subjects",
@@ -769,8 +903,12 @@
    "b": "osm-9396230280"
   },
   {
-   "a": "osm-9396637392",
+   "a": "j-court-south",
    "b": "osm-7755990643"
+  },
+  {
+   "a": "osm-7755990645",
+   "b": "j-court-south"
   },
   {
    "a": "osm-9396651630",
@@ -779,10 +917,6 @@
   {
    "a": "j-building-1",
    "b": "osm-9396651631"
-  },
-  {
-   "a": "osm-5039553210",
-   "b": "osm-9396651630"
   },
   {
    "a": "j-mech-auto",
@@ -801,14 +935,6 @@
    "b": "entrance-ict-building"
   },
   {
-   "a": "j-general-subjects",
-   "b": "entrance-general-subjects"
-  },
-  {
-   "a": "j-commerce",
-   "b": "entrance-commerce"
-  },
-  {
    "a": "j-home-economics",
    "b": "j-supplies-dept"
   },
@@ -825,24 +951,13 @@
    "b": "entrance-student-development"
   },
   {
-   "a": "j-building-85",
-   "b": "entrance-building-85"
-  },
-  {
    "a": "j-ivec-central-5",
-   "b": "entrance-ivec-central-5"
-  },
-  {
-   "a": "j-auditorium",
-   "b": "entrance-auditorium"
+   "b": "entrance-ivec-central-5",
+   "kind": "walkway"
   },
   {
    "a": "j-activity-building",
    "b": "entrance-activity-building"
-  },
-  {
-   "a": "j-building-1",
-   "b": "entrance-building-1"
   },
   {
    "a": "j-parking-1",
@@ -861,10 +976,6 @@
    "b": "entrance-machine-shop"
   },
   {
-   "a": "osm-5039553214",
-   "b": "entrance-personnel-registration"
-  },
-  {
    "a": "j-supplies-dept",
    "b": "entrance-supplies-dept"
   },
@@ -875,6 +986,163 @@
   {
    "a": "j-director-office",
    "b": "entrance-director-office"
+  },
+  {
+   "a": "osm-5039553236",
+   "b": "j-walk-nw"
+  },
+  {
+   "a": "j-walk-nw",
+   "b": "j-building-85"
+  },
+  {
+   "a": "j-building-85",
+   "b": "j-walk-sw"
+  },
+  {
+   "a": "j-walk-sw",
+   "b": "j-general-subjects"
+  },
+  {
+   "a": "osm-5039553210",
+   "b": "j-walk-circle"
+  },
+  {
+   "a": "j-walk-circle",
+   "b": "osm-9396651630"
+  },
+  {
+   "a": "j-walk-nw",
+   "b": "j-walk-one",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-one",
+   "b": "j-walk-85",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-85",
+   "b": "j-walk-cross",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-cross",
+   "b": "j-walk-reg",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-reg",
+   "b": "j-walk-ne",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-ne",
+   "b": "j-walk-court",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-court",
+   "b": "osm-9396637392",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-circle",
+   "b": "j-walk-cross",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-ne",
+   "b": "j-walk-hall",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-hall",
+   "b": "j-walk-se",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-sw",
+   "b": "j-walk-85-back",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-85-back",
+   "b": "j-walk-general",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-general",
+   "b": "j-walk-se",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-one",
+   "b": "entrance-building-1-south",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-reg",
+   "b": "entrance-registration-south",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-85",
+   "b": "entrance-building-85-north",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-hall",
+   "b": "entrance-auditorium-west",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-85-back",
+   "b": "entrance-building-85",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-general",
+   "b": "entrance-general-subjects",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-building-1",
+   "b": "entrance-building-1",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-auditorium",
+   "b": "entrance-auditorium",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-commerce",
+   "b": "entrance-commerce",
+   "kind": "walkway"
+  },
+  {
+   "a": "osm-5039553214",
+   "b": "entrance-personnel-registration",
+   "kind": "walkway"
+  },
+  {
+   "a": "j-walk-se",
+   "b": "entrance-general-east",
+   "kind": "walkway"
+  },
+  {
+   "a": "osm-9396637392",
+   "b": "j-walk-ivec"
+  },
+  {
+   "a": "j-walk-ivec",
+   "b": "j-court-south"
+  },
+  {
+   "a": "j-walk-ivec",
+   "b": "entrance-ivec-south",
+   "kind": "walkway"
   }
  ]
 }

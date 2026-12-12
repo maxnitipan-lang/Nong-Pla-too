@@ -342,6 +342,22 @@ export function speak(rawText, options) {
     audio.playbackRate = rate;
     audio.preservesPitch = true;
     let onEnded = null;
+    let meter = null;
+    // Read the existing reply buffer only. The media element stays connected
+    // exactly as before, so a failed decode cannot interrupt playback.
+    if (options.onLevel && sharedCtx && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const ctx = sharedCtx;
+      void blob.arrayBuffer().then(data => ctx.decodeAudioData(data)).then(buffer => {
+        if (controller.signal.aborted || audio.onended !== onEnded) return;
+        const samples = buffer.getChannelData(0);
+        const windowSize = Math.round(buffer.sampleRate * 0.045);
+        meter = setInterval(() => {
+          if (audio.paused || controller.signal.aborted) return;
+          const i = Math.floor(audio.currentTime * buffer.sampleRate);
+          if (i < samples.length) options.onLevel(Math.min(1, rms(samples.subarray(i, i+windowSize))*7));
+        }, 45);
+      }).catch(() => { /* device playback uses the phase-based animation */ });
+    }
     return new Promise((resolve, reject) => {
       onEnded = () => resolve();
       audio.onplay = () => first && options.onStart?.();
@@ -352,6 +368,7 @@ export function speak(rawText, options) {
       };
       audio.play().catch(reject);
     }).finally(() => {
+      clearInterval(meter);
       URL.revokeObjectURL(url);
       // The player is shared and reused by unlockAudio() on the next tap — don't let that
       // silent unlock sound fire this reply's handlers (e.g. switch the UI to "speaking").
@@ -387,6 +404,7 @@ export function speak(rawText, options) {
             break;
           }
           console.warn(`[voice] AI voice failed (try ${attempt + 1}):`, error);
+          if (options.immediateFallback) break;
           if (attempt < AI_RETRY_DELAYS_MS.length) {
             await new Promise((resolve) => setTimeout(resolve, AI_RETRY_DELAYS_MS[attempt]));
             if (controller.signal.aborted) return;
@@ -486,7 +504,7 @@ function startLevelMeter(analyser, onLevel) {
 function listenWithBrowser(cb) {
   const Ctor = recognitionCtor();
   const rec = new Ctor();
-  rec.lang = "th-TH";
+  rec.lang = document.documentElement.lang === "en" ? "en-US" : "th-TH";
   rec.continuous = false;
   rec.interimResults = true;
   rec.maxAlternatives = 1;

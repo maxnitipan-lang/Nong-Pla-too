@@ -88,8 +88,8 @@ async function startServer() {
   if (process.env.AI_SELF_LEARN !== "0")
     setInterval(() => void writeMissingAnswers(draftAnswer, 5).then(r => r.written && console.log(`[Learn] AI wrote ${r.written} answers`)).catch(() => undefined), 30 * 60 * 1000).unref();
 
-  server.listen(port, "0.0.0.0", () => {
-    console.log(`Server running on port ${port}`);
+  server.listen(port, process.argv.includes("--local") ? "127.0.0.1" : "0.0.0.0", () => {
+    console.log(process.argv.includes("--local") ? `Kiosk V2    http://127.0.0.1:${port}/` : `Server running on port ${port}`);
   });
 }
 

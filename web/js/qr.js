@@ -7,7 +7,7 @@ const cache = new Map();
 
 function svgFor(value) {
   if (!cache.has(value)) {
-    cache.set(value, QRCode.toString(value, { type: "svg", errorCorrectionLevel: "M", margin: 1, color: { dark: "#10293a", light: "#ffffff" } }).catch(() => ""));
+    cache.set(value, QRCode.toString(value, { type: "svg", errorCorrectionLevel: "M", margin: 4, color: { dark: "#10293a", light: "#ffffff" } }).catch(() => ""));
   }
   return cache.get(value);
 }

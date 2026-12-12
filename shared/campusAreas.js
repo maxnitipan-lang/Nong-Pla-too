@@ -114,3 +114,11 @@ export function pitchMarkings(area = FOOTBALL_FIELD_AREA) {
   ];
   return lines.map(line => line.map(toLL));
 }
+
+// Pedestrian connections confirmed by the campus user. The paving reaches
+// the centre lines under the curbs so there is no green seam on either side.
+// Overlay these on the OSM data without modifying the source footprints.
+export const COURTYARD = [[13.41985309,100.01069489],[13.4199137,100.0109249],[13.4196235,100.0110144],[13.41955558,100.01078391]];
+export const COURTYARD_LINKS = [[[13.4197869,100.0107601],[13.41986472,100.01073901]],[[13.4196255,100.010804],[13.41956623,100.01082008]]].map(path => ({
+  kind: "footway", width: 4.5, path
+}));

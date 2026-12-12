@@ -169,10 +169,11 @@ export class PlatooChat {
   set(patch) {
     const before = this.s;
     this.s = { ...this.s, ...patch };
-    if ("settings" in patch) writeStore(SETTINGS_KEY, this.s.settings);
+    if (!this.inline && "settings" in patch) writeStore(SETTINGS_KEY, this.s.settings);
     // Talking to the bot counts as using the kiosk (its 90 s reset watches for this).
     if ("phase" in patch && patch.phase !== "idle") window.dispatchEvent(new Event("nongplatoo:activity"));
-    this.update(before);
+    if (this.inline) this.inline.update(this.s,before);
+    else this.update(before);
   }
 
   /**
@@ -233,7 +234,7 @@ export class PlatooChat {
     // voice as written (ครับ / ผม): the voice code turns it into ค่ะ / หนู once it knows the voice.
     text = voiceSummary(text, 450, isEnglishText(text));
     const s = this.s.settings;
-    if (!s.speakReplies) return;
+    if (!s.speakReplies) { if (session === this.session) this.set({ phase: "idle" }); return; }
     // The AI voice takes a few seconds to arrive — stay on "กำลังคิด…" until sound actually plays.
     this.set({ phase: "thinking" });
     try {
@@ -241,6 +242,7 @@ export class PlatooChat {
         engine: this.engine,
         rate: s.rate,
         onStart: () => session === this.session && this.set({ phase: "speaking" }),
+        onLevel: this.inline?.level ? level => session === this.session && this.inline?.level?.(level) : undefined,
       });
       await speech.done;
     } catch (error) {
@@ -256,12 +258,13 @@ export class PlatooChat {
     const session = this.session;
     stopSpeaking();
     this.listening?.cancel();
+    this.listening = null;
     const history = [...this.s.messages.slice(1).map(({ role, content }) => ({ role, content })), { role: "user", content: q }].slice(-30);
     this.set({ notice: null, messages: [...this.s.messages, { role: "user", content: q, spoken: fromVoice }], phase: "thinking" });
     const controller = new AbortController();
     this.abort = controller;
     try {
-      const { reply, routeToBuildingId, action, feedback } = await apiPost(
+      const { reply: rawReply, routeToBuildingId, action, feedback, source } = await apiPost(
         "chat/ask",
         {
           messages: history,
@@ -272,12 +275,17 @@ export class PlatooChat {
           // Tell the server to start making the AI voice for the answer straight away.
           aiVoice: (this.s.settings.speakReplies && this.engine === "ai") || undefined,
         },
-        controller.signal,
+        this.inline && AbortSignal.timeout && AbortSignal.any ? AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]) : controller.signal,
       );
       if (session !== this.session) return;
+      const reply = this.inline && routeToBuildingId && rawReply ? this.inline.routeText(rawReply) : rawReply;
+      if (this.inline && (!reply || source === "fallback")) {
+        this.inline.fallback(q);
+        return;
+      }
       // feedback: the server's token for the 👍 / 👎 buttons (only answers a teacher can check have one).
-      this.set({ messages: [...this.s.messages, { role: "assistant", content: reply, action: CHAT_ACTIONS[action] ? action : undefined, feedback: feedback || undefined }] });
-      if (routeToBuildingId && this.onShowRoute) {
+      this.set({ messages: [...this.s.messages, { role: "assistant", content: reply, routeToBuildingId, action: CHAT_ACTIONS[action] ? action : undefined, feedback: feedback || undefined }] });
+      if (!this.inline && routeToBuildingId && this.onShowRoute) {
         // Say it, then hand over to the map (the panel closes so the route is visible).
         void this.speakReply(reply, session);
         this.set({ open: false });
@@ -289,6 +297,7 @@ export class PlatooChat {
       if (fromVoice && this.s.settings.handsFree) this.startListening();
     } catch (error) {
       if (session !== this.session) return;
+      if (this.inline) { this.inline.fallback(q); return; }
       const content = controller.signal.aborted
         ? "หยุดแล้วค่ะ — ถามใหม่ได้เลย"
         : `ขออภัยค่ะ ระบบยังตอบไม่ได้ตอนนี้\n(${error instanceof Error ? error.message : "ไม่ทราบสาเหตุ"})`;
@@ -306,9 +315,9 @@ export class PlatooChat {
     const engine = preferServer === "browser" ? "browser" : preferServer ? "server" : preferredListenEngine(this.s.serverStt && !this.sttDown);
     const l = listen(
       {
-        onInterim: (interim) => this.set({ interim }),
+        onInterim: (interim) => session === this.session && this.set({ interim }),
         onLevel: (level) => this.setLevel(level),
-        onProcessing: () => this.set({ phase: "transcribing" }),
+        onProcessing: () => session === this.session && this.set({ phase: "transcribing" }),
       },
       engine,
     );
@@ -369,6 +378,7 @@ export class PlatooChat {
   /** Mic loudness changes ~20×/s — only resize the orb, don't redraw. */
   setLevel(level) {
     this.s.level = level;
+    if (this.inline) { this.inline.level?.(level); return; }
     const orb = this.el.querySelector(".voice-orb > button");
     if (orb) orb.style.transform = `scale(${this.s.phase === "listening" ? 1 + level * 0.35 : 1})`;
   }

@@ -1,0 +1,612 @@
+// Kiosk presentation only. The server, data loaders and PlatooChat stay shared with the phone.
+import {
+  installLanguage,
+  isEnglish,
+  english,
+  englishAnswer,
+} from "./language.js";
+import { markup, ui } from "./template.js";
+import {
+  bindData,
+  routeText,
+  serviceItems,
+  search,
+  find,
+  answer,
+  mapButton,
+} from "./data-v2.js";
+import { campus } from "./map-v2.js";
+import { esc } from "../util.js";
+import { unlockAudio } from "../voice.js";
+import { renderMarkdown } from "../markdown.js";
+import { makeBulletin } from "./bulletin.js";
+import { apiPost } from "../api.js";
+
+const actions = {
+  "dept-quiz": "เกมเลือกสาขา",
+  "open-departments": "ดูสาขาวิชาทั้งหมด",
+  "open-news": "ดูข่าวสาร",
+  "open-map": "เปิดแผนที่",
+};
+const phases = {
+  idle: ["แตะหรือพิมพ์ถามได้เลย", "greeting", "", "แตะเพื่อพูด"],
+  listening: ["กำลังฟังอยู่ค่ะ", "jump", "listen", "พูดจบแล้ว"],
+  transcribing: ["กำลังแปลงเสียง", "search", "wait", "หยุด"],
+  thinking: ["กำลังค้นหาข้อมูล", "search", "wait", "หยุด"],
+  speaking: ["กำลังอ่านคำตอบ", "point", "talk", "หยุดพูด"],
+};
+export function mountKiosk({
+  markerHtml,
+  newsUrl,
+  newsKind,
+  newsWhen,
+  chat,
+  state,
+  go,
+  runChatAction,
+  buildingLogo,
+  shareOrigin,
+  network,
+  armIdle,
+  onReset,
+}) {
+  const host = document.createElement("div");
+  host.id = "kiosk-v2";
+  const root = host.attachShadow({ mode: "open" });
+  root.innerHTML = markup;
+  document.body.prepend(host);
+  const $ = s => root.querySelector(s),
+    log = $("#log"),
+    input = $("#question"),
+    dialog = $("dialog");
+  const classic = document.querySelector("#root");
+  let current = null,
+    visited = false,
+    warning,
+    endTimer,
+    initial = true,
+    toastTimer;
+  bindData(state, network, buildingLogo, shareOrigin);
+  const displayNews = makeBulletin($("#bulletin"), newsUrl, newsKind, newsWhen);
+  const map = campus({ root, toast, modal, markerHtml });
+  function syncTheme() {
+    const dark = state.theme === "dark";
+    host.dataset.theme =
+      classic.dataset.theme =
+      document.body.dataset.v2Theme =
+        state.theme;
+    const toggle = $("#theme");
+    toggle.innerHTML = dark ? ui.sun : ui.moon;
+    toggle.setAttribute("aria-pressed", String(dark));
+    toggle.title = dark ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด";
+    map.setDark(dark);
+  }
+  syncTheme();
+  installLanguage(root, document.querySelector("#app"));
+  $("#theme").onclick = () => {
+    state.theme = state.theme === "dark" ? "light" : "dark";
+    try {
+      localStorage.setItem("theme", state.theme);
+    } catch {
+      /* kiosk storage disabled */
+    }
+    syncTheme();
+  };
+  function toast(t) {
+    clearTimeout(toastTimer);
+    $("#toast").textContent = t;
+    $("#toast").hidden = false;
+    toastTimer = setTimeout(() => ($("#toast").hidden = true), 4300);
+  }
+  function modal(title, body) {
+    if (dialog.open) dialog.close();
+    dialog.innerHTML = `<div class="row"><h2 id="title">${esc(title)}</h2><button aria-label="ปิด" data-close>${ui.x}</button></div>${body}`;
+    dialog.showModal();
+  }
+  function conversation(open) {
+    $("#intro").hidden = open;
+    $("#conversation").hidden = !open;
+    log.scrollTop = log.scrollHeight;
+  }
+  const ocean = $("#ocean");
+  const side = $("#sideChat"),
+    askHere = $("#askHere"),
+    assistant = $("#assistant");
+  const inChat = () => current === "home" || side.open;
+  // Move the existing controls so voice, drafts and conversation stay in sync.
+  function openChat() {
+    if (!inChat()) {
+      map.stop();
+      map.muteGuide();
+      assistant.hidden = false;
+      side.append(ocean, assistant, $("#toast"));
+      side.showModal();
+      askHere.setAttribute("aria-expanded", "true");
+      if (chat.s.messages.length > 1) conversation(true);
+    }
+    log.scrollTop = log.scrollHeight;
+    if (!matchMedia("(pointer: coarse)").matches)
+      input.focus({ preventScroll: true });
+  }
+  function closeChat() {
+    if (!side.open) return;
+    if (chat.s.phase !== "idle") chat.stopAll();
+    stopReply();
+    side.close();
+    askHere.setAttribute("aria-expanded", "false");
+    $("#home").prepend(ocean, assistant);
+    $(".shell").append($("#toast"));
+    assistant.hidden = current === "news";
+  }
+  askHere.onclick = openChat;
+  $("#closeChat").onclick = closeChat;
+  $("#fullChat").onclick = () => {
+    closeChat();
+    go("home");
+  };
+  side.oncancel = e => {
+    e.preventDefault();
+    closeChat();
+  };
+  side.onclick = e => {
+    if (e.target !== side) return;
+    const r = side.getBoundingClientRect();
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      closeChat();
+  };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let replyTimer;
+  function stopReply() {
+    clearTimeout(replyTimer);
+    delete ocean.dataset.reply;
+  }
+  function animateReply(text) {
+    stopReply();
+    if (reduce.matches || !inChat()) return;
+    ocean.dataset.reply = "on";
+    // An offline reply can arrive in the same frame as the previous one.
+    for (const el of [$("#fish"), $(".jaw")]) {
+      for (const animation of el.getAnimations()) animation.currentTime = 0;
+    }
+    replyTimer = setTimeout(
+      stopReply,
+      Math.min(14000, Math.max(4200, text.length * 75))
+    );
+  }
+  function level(value) {
+    if (reduce.matches || !["listen", "talk"].includes(ocean.dataset.state))
+      return;
+    ocean.dataset.meter = "on";
+    ocean.style.setProperty(
+      "--level",
+      Math.min(1, Math.max(0, value)).toFixed(3)
+    );
+  }
+  function status(s) {
+    let [label, pose, mode, button] = phases[s.phase];
+    if (s.phase === "idle" && s.messages.length > 1) {
+      label = "ถามต่อได้เลยค่ะ";
+      pose = "point";
+      mode = "answered";
+    }
+    if (!navigator.onLine && s.phase === "idle")
+      label = "ออฟไลน์ · ข้อมูลในเครื่อง";
+    if (s.phase === "idle" && s.messages.at(-1)?.offline)
+      label = "ใช้ข้อมูลในเครื่อง";
+    if (ocean.dataset.state !== mode) {
+      stopReply();
+      ocean.dataset.state = mode;
+      ocean.removeAttribute("data-meter");
+      ocean.style.removeProperty("--level");
+    }
+    $("#status").textContent = label;
+    const image = $("#pose");
+    const src = "/mascots/" + pose + ".webp";
+    if (image.getAttribute("src") !== src) image.src = src;
+    image.alt = "น้องปลาทู " + label;
+    $("#mic span").textContent = button;
+    $("#sound").setAttribute("aria-pressed", String(s.settings.speakReplies));
+    $("#sound").setAttribute(
+      "aria-label",
+      s.settings.speakReplies ? "ปิดเสียงอ่านข้อความ" : "เปิดเสียงอ่านข้อความ"
+    );
+    $("#sound").title = $("#sound").getAttribute("aria-label");
+    $("#sound").innerHTML =
+      ui[s.settings.speakReplies ? "volume-2" : "volume-x"];
+    $("#send").disabled = chat.busy;
+    input.placeholder = s.interim || "พิมพ์ถามน้องปลาทูได้เลยค่ะ";
+  }
+  function extras(m, q, i) {
+    let html = m.extra || "";
+    if (!m.offline) {
+      const matches = search(q);
+      const b =
+        find(m.routeToBuildingId) ||
+        (!m.routeToBuildingId &&
+        matches.length === 1 &&
+        !/สมัคร|ติดต่อ|หลักสูตร/.test(q)
+          ? matches[0]
+          : null);
+      if (b)
+        html +=
+          mapButton(b.id, "ดูบนแผนที่") +
+          `<button data-route="${esc(b.id)}">${ui.route}ดูเส้นทาง</button>`;
+      if (Object.hasOwn(actions, m.action) && !(m.action === "open-map" && b))
+        html += `<button data-action-name="${esc(m.action)}">${actions[m.action]}</button>`;
+      if (
+        !b &&
+        !m.action &&
+        /สมัครเรียน/.test(q) &&
+        find("personnel-registration")
+      )
+        html += mapButton("personnel-registration", "แผนที่งานทะเบียน");
+      if (!m.action && /สาขาอะไร/.test(q))
+        html +=
+          '<button data-action-name="open-departments">ดูสาขาวิชาทั้งหมด</button>';
+    }
+    if (m.feedback)
+      html += m.rated
+        ? "<small>ขอบคุณสำหรับความคิดเห็นค่ะ</small>"
+        : `<div><button class="rate" data-rate="${i}" data-good="1">มีประโยชน์</button><button class="rate" data-rate="${i}" data-good="0">ยังไม่ตรงคำถาม</button></div>`;
+    return html;
+  }
+  function update(s, prev) {
+    status(s);
+    const reply = s.messages.at(-1);
+    if (
+      s.messages.length > 1 &&
+      reply?.role === "assistant" &&
+      ocean.dataset.state === "answered" &&
+      (prev.phase === "thinking" ||
+        prev.messages.length < s.messages.length ||
+        prev.messages.at(-1)?.role === "user")
+    ) {
+      animateReply(reply.content || "");
+    }
+    if (s.notice && prev.notice !== s.notice) toast(s.notice);
+    if (s.messages !== prev.messages) {
+      $("#askHere span").textContent =
+        s.messages.length > 1 ? "ถามต่อ" : "ถามน้องปลาทู";
+      const fragment = document.createDocumentFragment();
+      s.messages.forEach((m, i) => {
+        if (i === 0) return;
+        const mine = m.role === "user",
+          el = document.createElement("div");
+        el.className = mine ? "msg mine" : "msg";
+        if (mine) el.textContent = m.content;
+        else
+          el.innerHTML = `<div class="reply">${renderMarkdown(chat.say(m.content))}</div><div>${extras(m, s.messages[i - 1]?.content || "", i)}</div>`;
+        fragment.append(el);
+      });
+      log.replaceChildren(fragment);
+      conversation(s.messages.length > 1);
+    }
+    log.querySelector(".pending")?.remove();
+    if (s.phase === "thinking" && s.messages.at(-1)?.role === "user") {
+      log.insertAdjacentHTML(
+        "beforeend",
+        '<div class="pending">กำลังค้นหาข้อมูลให้ค่ะ…</div>'
+      );
+      log.scrollTop = log.scrollHeight;
+    }
+  }
+  function fallback(q) {
+    const en = (isEnglish() && !/[ก-๙]/.test(q)) || /^[a-z]/i.test(q);
+    const local = en ? englishAnswer(q) : answer(q);
+    if (en && local.id)
+      local.more =
+        mapButton(local.id, "Show on map") +
+        '<button data-route="' +
+        esc(local.id) +
+        '">' +
+        ui.route +
+        "Directions</button>";
+    if (en && local.view)
+      local.more =
+        '<button data-view="' +
+        local.view +
+        '">' +
+        {
+          map: "Open map",
+          services: "Campus services",
+          departments: "Programs",
+          news: "News",
+        }[local.view] +
+        "</button>";
+    chat.set({
+      phase: "idle",
+      messages: [
+        ...chat.s.messages,
+        {
+          role: "assistant",
+          offline: true,
+          content: en
+            ? local.text
+            : "ตอนนี้ AI ไม่พร้อมใช้ หนูค้นจากข้อมูลในเครื่องให้ค่ะ\n\n" +
+              local.text,
+          extra: local.more || "",
+        },
+      ],
+    });
+  }
+  function ask(q) {
+    if (!q.trim()) {
+      input.focus();
+      return;
+    }
+    if (chat.busy) return;
+    if (!inChat()) {
+      go("home");
+    }
+    chat.stopAll();
+    input.value = "";
+    unlockAudio();
+    if (navigator.onLine) void chat.ask(q, false);
+    else {
+      chat.set({
+        messages: [...chat.s.messages, { role: "user", content: q }],
+      });
+      fallback(q);
+    }
+  }
+  function mic() {
+    if (!inChat()) openChat();
+    if (!chat.canListen && chat.s.phase === "idle") {
+      toast("ใช้ไมโครโฟนไม่ได้ ตรวจสิทธิ์ไมค์ หรือพิมพ์คำถามได้เลยค่ะ");
+      input.focus();
+      return;
+    }
+    chat.onMic();
+  }
+  function clear() {
+    chat.stopAll();
+    chat.set({ messages: chat.s.messages.slice(0, 1), notice: null });
+    $("#resume")?.remove();
+    input.value = "";
+    conversation(false);
+  }
+  function reset() {
+    closeChat();
+    visited = false;
+    clearTimeout(endTimer);
+    warning = false;
+    dialog.close();
+    dialog.replaceChildren();
+    clear();
+    map.reset();
+    chat.set({
+      settings: { ...chat.s.settings, speakReplies: false, handsFree: false },
+    });
+    $("#toast").hidden = true;
+    $("#toast").textContent = "";
+    root.activeElement?.blur();
+    onReset();
+  }
+  function confirmEnd(auto = false) {
+    if (warning) return;
+    warning = auto;
+    if (chat.s.phase !== "idle") chat.stopAll();
+    map.stop();
+    modal(
+      auto ? "ยังใช้งานอยู่ไหมคะ?" : "จบการใช้งาน?",
+      `<p>${auto ? "ระบบจะล้างบทสนทนาและจุดหมายในอีก 20 วินาที" : "บทสนทนาและจุดหมายของคุณจะถูกล้างออกจากหน้าจอนี้"}</p><div class="row"><button class="ghost" data-close>ใช้งานต่อ</button><button class="primary" id="confirm">จบการใช้งาน</button></div>`
+    );
+    $("#confirm").onclick = reset;
+    if (auto) endTimer = setTimeout(reset, 20000);
+  }
+  dialog.onclose = () => {
+    if (dialog.open) return;
+    warning = false;
+    clearTimeout(endTimer);
+    dialog.replaceChildren();
+    armIdle();
+  };
+  $("#end").onclick = () => confirmEnd();
+  $("#mic").onclick = mic;
+  $("#clear").onclick = clear;
+  $("#composer").onclick = e => {
+    if (!e.target.closest("button")) input.focus();
+  };
+  $("#composer").onsubmit = e => {
+    e.preventDefault();
+    ask(input.value);
+    input.focus({ preventScroll: true });
+  };
+  $("#sound").onclick = () => {
+    unlockAudio();
+    const enabled = !chat.s.settings.speakReplies;
+    if (chat.s.phase === "speaking") chat.stopAll();
+    chat.set({ settings: { ...chat.s.settings, speakReplies: enabled } });
+    if (enabled && chat.s.phase === "idle" && inChat())
+      void chat.speakReply(
+        chat.s.messages.length > 1 &&
+          chat.s.messages.at(-1)?.role === "assistant"
+          ? chat.s.messages.at(-1).content
+          : isEnglish()
+            ? "Hi, I’m Nong Platoo"
+            : "สวัสดีค่ะ หนูน้องปลาทู",
+        chat.session
+      );
+  };
+  $("#suggest").onclick = () => {
+    chat.stopAll();
+    conversation(false);
+    if (!$("#resume"))
+      $(".quick h2").insertAdjacentHTML(
+        "beforeend",
+        `<button id="resume">${ui["messages-square"]} กลับแชต</button>`
+      );
+    $("#resume").onclick = () => conversation(true);
+  };
+  $(".servicesList").innerHTML =
+    serviceItems
+      .map(([icon, title, q], i) => {
+        const page = [null, "departments", "news"][i];
+        return `<button ${page ? 'data-view="' + page + '"' : 'data-ask="' + esc(q) + '"'}>${ui[icon]}${esc(title)}${ui["chevron-right"]}</button>`;
+      })
+      .join("") +
+    `<button data-action-name="dept-quiz">${ui["book-open"]}เกมเลือกสาขา${ui["chevron-right"]}</button>`;
+  root.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const d = b.dataset;
+    if ("chatHere" in d) openChat();
+    if (b.id === "homeButton" && chat.s.messages.length > 1)
+      $("#suggest").click();
+    if (
+      side.open &&
+      (d.view || d.actionName || "services" in d || "place" in d || d.route)
+    )
+      closeChat();
+    if (
+      (d.view === "map" ||
+        d.actionName === "open-map" ||
+        d.place != null ||
+        d.route) &&
+      current === "map"
+    ) {
+      map.open(3);
+      map.select(null);
+    }
+    if (d.view && d.view !== current) go(d.view);
+    if (d.ask) ask(isEnglish() ? english(d.ask) : d.ask);
+    if (d.actionName) runChatAction(d.actionName);
+    if ("services" in d) go("services");
+    if ("place" in d || d.route) {
+      go("map");
+      map.select(d.place || d.route, !!d.route);
+    }
+    if ("close" in d) dialog.close();
+    if (d.rate) {
+      const m = chat.s.messages[Number(d.rate)];
+      if (!m?.feedback || m.rated) return;
+      const good = d.good === "1";
+      chat.set({
+        messages: chat.s.messages.map(x =>
+          x === m ? { ...m, rated: true } : x
+        ),
+      });
+      void apiPost("chat/feedback", { token: m.feedback, good }).catch(
+        () => undefined
+      );
+    }
+  });
+  function show(view) {
+    if (view !== current) closeChat();
+    askHere.hidden = view === "home";
+    if (view !== "home") visited = true;
+    const bulletin = view === "news";
+    const usesV2 = bulletin || ["home", "map", "services"].includes(view);
+    $("#assistant").hidden = bulletin && !side.open;
+    $("#bulletin").hidden = !bulletin;
+    if (bulletin) displayNews(state.news, current !== view);
+    if (view !== current) {
+      stopReply();
+      if (current === "map") map.leave();
+      if (chat.s.phase !== "idle") chat.stopAll();
+      current = view;
+    }
+    classic.hidden = usesV2;
+    classic.style.display = usesV2 ? "none" : "";
+    host.classList.toggle("old-page", !usesV2);
+    if (usesV2) document.querySelector("#app").replaceChildren();
+    root
+      .querySelectorAll("main>section")
+      .forEach(s => (s.hidden = s.id !== (bulletin ? "home" : view)));
+    root
+      .querySelectorAll("nav button")
+      .forEach(b =>
+        b.dataset.view === view
+          ? b.setAttribute("aria-current", "page")
+          : b.removeAttribute("aria-current")
+      );
+    if (!usesV2) {
+      initial = false;
+      return false;
+    }
+    if (view === "map" && !$("#surface").childElementCount) {
+      map.open(3);
+      if (initial && state.selectedId) map.select(state.selectedId);
+    }
+    initial = false;
+    if (view === "home") log.scrollTop = log.scrollHeight;
+    return true;
+  }
+  chat.inline = { update, fallback, routeText, level };
+  // The movable robot has no verified fixed position. Do not use the saved kiosk coordinates for chat.
+  chat.atKiosk = false;
+  chat.set({
+    settings: { ...chat.s.settings, handsFree: false, speakReplies: false },
+  });
+  window.addEventListener("offline", () => status(chat.s));
+  window.addEventListener("online", () => status(chat.s));
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      map.stop();
+      if (chat.s.phase !== "idle") chat.stopAll();
+    }
+  });
+  const seen = new Set();
+  window.platooDemo = {
+    event({ type, id, verified }) {
+      if (
+        !verified ||
+        !id ||
+        seen.has(id) ||
+        ![
+          "ROBOT_READY",
+          "HAND_DETECTED",
+          "ROBOT_APPROACHING",
+          "ROBOT_ARRIVED",
+          "ROBOT_BLOCKED",
+          "ROBOT_DISCONNECTED",
+          "SESSION_END",
+        ].includes(type)
+      )
+        return false;
+      seen.add(id);
+      if (seen.size > 128) seen.delete(seen.values().next().value);
+      if (type === "ROBOT_ARRIVED") {
+        go("home");
+        armIdle();
+        toast("แตะไมค์ หรือพิมพ์คำถามได้เลยค่ะ");
+        if (chat.s.phase === "idle")
+          void chat.speakReply(
+            isEnglish() ? "Hi, I’m Nong Platoo" : "สวัสดีค่ะ หนูน้องปลาทู",
+            chat.session
+          );
+      }
+      if (type === "SESSION_END") reset();
+      return true;
+    },
+  };
+  return {
+    show,
+    openChat,
+    mic,
+    select: map.select,
+    sync(graph) {
+      bindData(state, graph, buildingLogo, shareOrigin);
+      map.reload();
+    },
+    warn() {
+      if (map.tracking) return armIdle();
+      if (
+        visited ||
+        dialog.open ||
+        current !== "home" ||
+        chat.s.messages.length > 1 ||
+        input.value ||
+        chat.s.phase !== "idle" ||
+        chat.s.settings.speakReplies
+      )
+        confirmEnd(true);
+      else armIdle();
+    },
+  };
+}

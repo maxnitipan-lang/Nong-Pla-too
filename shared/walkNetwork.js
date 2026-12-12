@@ -235,7 +235,8 @@ export function planCampusRoute(network, from, target) {
   }
   const last = points[points.length - 1];
   const tail = distanceM(last, target);
-  if (tail > 3 && tail <= BUILDING_LEG_MAX_M) {
+  // A kiosk route ends at the reachable door, never across the building at a different entrance.
+  if (!(target.stopAtEntrance && entrances.length) && tail > 3 && tail <= BUILDING_LEG_MAX_M) {
     points.push(target);
     names.push(undefined);
     edgeNames.push(undefined);

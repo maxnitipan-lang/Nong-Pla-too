@@ -1,0 +1,578 @@
+/* One set of tokens for the shadow kiosk header and the existing content views. */
+body[data-v2-theme] {
+  --v-head: clamp(74px, 10.4dvh, 118px);
+  --v-edge: clamp(22px, 3.7vw, 104px);
+  --v-title: #103f66;
+  --v-ink: #15364e;
+  --v-muted: #516a7e;
+  --v-bg: #f4f8fa;
+  --v-wash: linear-gradient(110deg, #edf8fb, #f4f8fa 65%, #ebf5fb);
+  --v-line: #dce8ef;
+  --v-input: #bed4e2;
+  --v-paper: #fff;
+  --v-soft: #eaf4fa;
+  --v-tab: #f2f7fa;
+  --v-mint: #dcf5f3;
+  --v-accent: #057478;
+  --v-button: #087d80;
+  --v-solid: #103f66;
+  --v-shadow: 0 8px 28px #14436a09, 0 2px 5px #14436a05;
+  color-scheme: light;
+  background: var(--v-bg);
+}
+body[data-v2-theme="dark"] {
+  color-scheme: dark;
+  --v-title: #edf7ff;
+  --v-ink: #dceaf4;
+  --v-muted: #afc6d9;
+  --v-bg: #0a1827;
+  --v-wash: linear-gradient(120deg, #0c2030, #091625 65%, #0c2133);
+  --v-line: #29445b;
+  --v-input: #3b5b73;
+  --v-paper: #112739;
+  --v-soft: #1c384d;
+  --v-tab: #0d1e30;
+  --v-mint: #153e48;
+  --v-accent: #6ee3d8;
+  --v-button: #09797a;
+  --v-solid: #23537a;
+  --v-shadow: 0 9px 32px #02091425;
+}
+@media (max-height: 670px) {
+  body[data-v2-theme] {
+    --v-head: 68px;
+  }
+}
+@media (max-width: 1180px) {
+  body[data-v2-theme] {
+    --v-edge: 22px;
+  }
+}
+@media (max-width: 860px) {
+  body[data-v2-theme] {
+    --v-edge: 14px;
+    --v-head: 120px;
+  }
+}
+body[data-v2-theme] #root {
+  --navy: var(--v-title);
+  --text: var(--v-ink);
+  --ink: var(--v-ink);
+  --muted: var(--v-muted);
+  --blue: var(--v-accent);
+  --mint: var(--v-accent);
+  --sky: var(--v-mint);
+  --soft: var(--v-soft);
+  --surface: var(--v-paper);
+  --border: var(--v-line);
+  --shadow: var(--v-shadow);
+  min-height: calc(100dvh - var(--v-head) - 1px);
+  background: var(--v-wash);
+  font-family: "IBM Plex Sans Thai", Tahoma, sans-serif;
+  color: var(--ink);
+}
+body[data-v2-theme] #app {
+  background: none;
+  min-height: 0;
+  padding: 0;
+}
+body[data-v2-theme] #app .content-page {
+  width: calc(100% - 2 * var(--v-edge));
+  max-width: 2280px;
+  padding: clamp(18px, 4.4dvh, 58px) 0 45px;
+  margin: 0 auto;
+}
+body[data-v2-theme] #app .page-title {
+  margin: 0 0 6px;
+  gap: 14px;
+  padding-right: 0;
+}
+body[data-v2-theme] #app .title-icon {
+  border-radius: 16px;
+  background: var(--v-mint);
+  color: var(--v-accent);
+  width: 54px;
+  height: 54px;
+}
+body[data-v2-theme] #app .page-title h1 {
+  font-size: clamp(28px, 2.55vw, 54px);
+  color: var(--navy);
+  line-height: 1.32;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+body[data-v2-theme] #app .page-title div > span,
+body[data-v2-theme] #app .page-title .section-mascot {
+  display: none;
+}
+body[data-v2-theme] #app .title-icon.mint {
+  --size: clamp(54px, 4.9vw, 84px);
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 30%;
+  background: linear-gradient(145deg, #effffd, #b9f1e7 75%, #95e2de);
+  box-shadow:
+    inset 0 0 0 1px #008b851e,
+    0 4px 10px #00737013;
+}
+body[data-v2-theme="dark"] #app .title-icon.mint {
+  background: linear-gradient(145deg, #cbfff6, #78dfd4 75%, #41b9b9);
+  box-shadow:
+    inset 0 1px 1px #fff9,
+    0 4px 14px #03142655;
+}
+body[data-v2-theme] #app .study-art {
+  width: 92%;
+  height: 92%;
+  filter: drop-shadow(0 2px 1px #002a5424);
+}
+@media (max-width: 540px) {
+  body[data-v2-theme] #app .page-title {
+    gap: 9px;
+  }
+  body[data-v2-theme] #app .title-icon.mint {
+    --size: 46px;
+  }
+  body[data-v2-theme] #app .page-title h1 {
+    font-size: clamp(20px, 6vw, 27px);
+  }
+}
+body[data-v2-theme] #app .page-intro {
+  max-width: none;
+  margin: 6px 0 20px;
+  font-size: clamp(16px, 1.32vw, 26px);
+  line-height: 1.5;
+}
+
+/* Program quiz. The whole banner remains one large touch target. */
+body[data-v2-theme] #app .dept-quiz-cta {
+  --quiz-sea: linear-gradient(
+    110deg,
+    #125484,
+    #064773 35%,
+    #006c7d 70%,
+    #079d98
+  );
+  --fish: clamp(104px, 8.8vw, 152px);
+  isolation: isolate;
+  background:
+    radial-gradient(
+      ellipse 52% 73% at 65% 135%,
+      #84fbeb32 99%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 44% 82% at 106% 117%,
+      #54e3d244 99%,
+      transparent 100%
+    ),
+    var(--quiz-sea);
+  border: 1px solid #58c4cd66;
+  box-shadow: 0 7px 18px #00486b23;
+  padding: 12px clamp(24px, 3vw, 66px) 12px 24px;
+  border-radius: 22px;
+  gap: clamp(18px, 2vw, 40px);
+  margin: 0 0 20px;
+  transform: none;
+}
+body[data-v2-theme="dark"] #app .dept-quiz-cta {
+  --quiz-sea: linear-gradient(
+    110deg,
+    #163e68,
+    #103558 35%,
+    #085769 70%,
+    #056d71
+  );
+}
+body[data-v2-theme] #app .dept-quiz-cta:focus-visible {
+  outline: 4px solid var(--v-accent);
+  outline-offset: 4px;
+}
+body[data-v2-theme] #app .dept-quiz-cta::before {
+  content: "";
+  position: absolute;
+  left: 24px;
+  width: var(--fish);
+  height: var(--fish);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fff2ab, #ffc651);
+  box-shadow:
+    0 0 0 7px #ffffff22,
+    0 0 0 24px #ffffff0c;
+}
+body[data-v2-theme] #app .dept-quiz-cta > img {
+  width: var(--fish);
+  height: var(--fish);
+  object-fit: contain;
+  filter: drop-shadow(0 4px 3px #00334f45);
+  margin: 0;
+  animation: none;
+}
+body[data-v2-theme] #app .quiz-cta-text em {
+  display: inline-flex;
+  align-items: center;
+  font-size: clamp(13px, 1.07vw, 19px);
+  background: #cdf9ef;
+  color: #06535b;
+  margin: 0;
+}
+body[data-v2-theme] #app .quiz-cta-text strong {
+  color: white;
+  line-height: 1.35;
+  font-size: clamp(22px, 2.1vw, 38px);
+  text-shadow: 0 2px 2px #05395a38;
+}
+body[data-v2-theme] #app .quiz-cta-text small {
+  color: #d6f6ff;
+  font-weight: 500;
+  font-size: clamp(15px, 1.23vw, 23px);
+}
+body[data-v2-theme] #app .quiz-cta-play {
+  order: 3;
+  animation: none;
+  padding: 0.64em 1.3em;
+  box-shadow:
+    0 5px 0 #cd7d0b,
+    0 10px 15px #06344855;
+  background: linear-gradient(165deg, #ffe585, #ffb52b);
+  border: 2px solid #fff2bf;
+  border-radius: 999px;
+  font-size: clamp(18px, 1.5vw, 28px);
+  color: #10365d;
+  transition:
+    transform 0.18s,
+    filter 0.18s;
+}
+body[data-v2-theme] #app .quiz-cta-icons {
+  position: relative;
+  display: flex;
+  flex-flow: row;
+  align-items: center;
+  justify-content: center;
+  order: 2;
+  flex: 0 0 auto;
+  gap: 0;
+  margin-right: 3vw;
+  color: #ffdc63;
+}
+body[data-v2-theme] #app .quiz-cta-icons::before,
+body[data-v2-theme] #app .quiz-cta-icons::after {
+  content: "✦";
+  position: absolute;
+  left: -18%;
+  top: 7%;
+  line-height: 1;
+  font-size: 26px;
+  text-shadow: -17px 20px white;
+}
+body[data-v2-theme] #app .quiz-cta-icons::after {
+  left: 106%;
+  top: 58%;
+  text-shadow: 12px -36px white;
+}
+body[data-v2-theme] #app .quiz-cta-icons i {
+  position: relative;
+  inset: auto;
+  opacity: 1;
+  animation: none;
+  width: clamp(62px, 5.7vw, 98px);
+  aspect-ratio: 4/5;
+  display: flex;
+  border: 3px solid white;
+  border-radius: 13px;
+  background: #b8e3ff;
+  box-shadow: 0 5px 12px #00213c55;
+  transform: rotate(-13deg) translateY(5px);
+  transition: transform 0.24s;
+}
+body[data-v2-theme] #app .quiz-cta-icons i:nth-child(2) {
+  background: #fff1b9;
+  transform: translateY(-5px);
+  margin: 0 -9px;
+  z-index: 1;
+}
+body[data-v2-theme] #app .quiz-cta-icons i:last-child {
+  background: #e5daff;
+  transform: rotate(13deg) translateY(5px);
+}
+body[data-v2-theme] #app .quiz-cta-icons i img {
+  margin: 0;
+  animation: none;
+  filter: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  body[data-v2-theme] #app .dept-quiz-cta:hover .quiz-cta-play {
+    transform: translateY(-3px);
+    filter: brightness(1.06);
+  }
+  body[data-v2-theme] #app .dept-quiz-cta:hover .quiz-cta-icons i:first-child {
+    transform: translateX(-8px) rotate(-19deg);
+  }
+  body[data-v2-theme] #app .dept-quiz-cta:hover .quiz-cta-icons i:last-child {
+    transform: translateX(8px) rotate(19deg);
+  }
+}
+body[data-v2-theme] #app .dept-quiz-cta:active .quiz-cta-play {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #cd7d0b;
+}
+@media (max-width: 920px) {
+  body[data-v2-theme] #app .quiz-cta-icons {
+    display: none;
+  }
+}
+body[data-v2-theme] #app .dept-filters {
+  gap: 8px;
+  margin: 0 0 18px;
+}
+body[data-v2-theme] #app .dept-filters button {
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  padding: 9px 15px;
+}
+body[data-v2-theme] #app .dept-filters button b {
+  color: var(--v-accent);
+  background: var(--v-mint);
+}
+body[data-v2-theme] #app .dept-filters button.active {
+  background: var(--v-button);
+  border-color: var(--v-button);
+  color: white;
+}
+body[data-v2-theme] #app .dept-filters button.active b {
+  background: #ffffff26;
+  color: white;
+}
+body[data-v2-theme] #app .department-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: clamp(14px, 1.4vw, 26px);
+}
+body[data-v2-theme]
+  #app
+  :is(
+    .department-card,
+    .news-card,
+    .dept-detail,
+    .notice-list,
+    .official-programmes,
+    .programme-table,
+    .news-more-qr
+  ) {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 22px;
+  box-shadow: var(--v-shadow);
+  color: var(--ink);
+}
+body[data-v2-theme] #app .department-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr auto auto;
+  align-items: start;
+  padding: clamp(18px, 1.56vw, 32px);
+  gap: 6px 14px;
+  text-align: left;
+}
+body[data-v2-theme] #app .department-card .department-icon {
+  grid-row: 1/3;
+  width: clamp(54px, 4.6vw, 90px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  align-self: center;
+  background: var(--v-mint) !important;
+  color: var(--v-accent) !important;
+}
+body[data-v2-theme] #app .department-icon:has(img) {
+  background: white !important;
+}
+body[data-v2-theme] #app .department-card > strong {
+  align-self: end;
+  color: var(--navy);
+  font-size: clamp(19px, 1.52vw, 30px);
+  margin: 0;
+}
+body[data-v2-theme] #app .dept-levels {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  grid-column: 2;
+}
+body[data-v2-theme] #app .dept-levels > span {
+  background: var(--v-mint);
+  color: var(--v-accent);
+  font-size: clamp(13px, 1.05vw, 20px);
+  border-radius: 7px;
+}
+body[data-v2-theme]
+  #app
+  .department-card
+  :is(.dept-summary, .dept-careers, .dept-foot) {
+  grid-column: 1/-1;
+}
+body[data-v2-theme] #app .dept-summary {
+  color: var(--muted);
+  font-size: clamp(15px, 1.25vw, 24px);
+  margin: 6px 0;
+  line-height: 1.52;
+}
+body[data-v2-theme] #app :is(.dept-careers, .room-chips) > span {
+  background: var(--soft);
+  color: var(--ink);
+}
+body[data-v2-theme] #app .dept-foot {
+  width: 100%;
+  margin-top: 10px;
+  border-color: var(--border);
+  align-self: end;
+}
+body[data-v2-theme]
+  #app
+  :is(.dept-link, .dept-group-tag, .dept-section span, .dept-programmes dt) {
+  color: var(--v-accent);
+}
+body[data-v2-theme]
+  #app
+  :is(
+    .department-card,
+    .news-card,
+    .dept-quiz-cta,
+    .dept-filters button
+  ):hover {
+  border-color: var(--v-accent);
+}
+body[data-v2-theme] #app .dept-detail {
+  --dept: var(--v-accent) !important;
+  box-shadow: 0 15px 65px #04162945;
+}
+body[data-v2-theme] #app .dept-detail .route-button {
+  background: var(--v-button);
+  color: white;
+}
+body[data-v2-theme] #app .dept-apply {
+  background: var(--v-tab);
+  border: 1px solid var(--border);
+}
+body[data-v2-theme] #app .apply-action {
+  background: var(--v-mint);
+  color: var(--v-accent);
+}
+body[data-v2-theme] #app .news-more-qr {
+  margin: 24px auto 0;
+  padding: 18px 24px;
+  width: fit-content;
+}
+body[data-v2-theme] #app .qr {
+  background: white;
+  color: #103f66;
+}
+body[data-v2-theme] #app .card-close {
+  background: var(--soft);
+  color: var(--ink);
+}
+body[data-v2-theme] #app .dept-foot small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+body[data-v2-theme] #app .dept-quiz {
+  --pq: var(--v-accent);
+}
+body[data-v2-theme] #app :is(.pq-key, .pq-start, .pq-progress i) {
+  background: var(--v-button);
+  color: white;
+  box-shadow: none;
+}
+body[data-v2-theme] #app :is(.pq-kind, .pq-option:hover) {
+  background: var(--v-mint);
+  color: var(--v-accent);
+  border-color: var(--v-accent);
+}
+body[data-v2-theme] #app .pq-option:not(:hover) {
+  background: var(--v-tab);
+  border-color: var(--border);
+}
+body[data-v2-theme] #app .notice-list h2 svg {
+  color: var(--v-accent);
+}
+body[data-v2-theme] #app .featured-slide {
+  background: var(--v-paper);
+  color: var(--v-title);
+  border: 1px solid var(--v-line);
+  box-shadow: var(--v-shadow);
+}
+body[data-v2-theme] #app .featured-slide::after {
+  display: none;
+}
+body[data-v2-theme] #app .featured-copy :is(.news-excerpt, .news-when) {
+  color: var(--v-muted);
+}
+body[data-v2-theme] #app .featured-dots button {
+  background: var(--v-input);
+}
+body[data-v2-theme] #app .featured-dots button.active {
+  background: var(--v-button);
+}
+body[data-v2-theme] #app .featured-copy .news-kind {
+  background: var(--v-mint);
+  color: var(--v-accent);
+}
+@media (min-width: 1700px) {
+  body[data-v2-theme] #app .department-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  body[data-v2-theme] #app .dept-quiz-cta::before {
+    display: none;
+  }
+  body[data-v2-theme] #app .dept-quiz-cta > img {
+    background: radial-gradient(closest-side, #fff2ab, #ffc651 98%, transparent);
+  }
+}
+@media (max-width: 760px) {
+  body[data-v2-theme] #app .dept-quiz-cta {
+    --fish: clamp(58px, 17vw, 84px);
+    padding: 16px;
+    gap: 14px;
+  }
+  body[data-v2-theme] #app .dept-quiz-cta::before {
+    left: 16px;
+  }
+  body[data-v2-theme] #app .quiz-cta-text strong {
+    font-size: clamp(18px, 4.6vw, 22px);
+  }
+  body[data-v2-theme] #app .quiz-cta-text small {
+    font-size: 14px;
+  }
+  body[data-v2-theme] #app .quiz-cta-play {
+    padding: 0.46em 1em;
+    margin-bottom: 4px;
+  }
+  body[data-v2-theme] #app .dept-filters {
+    overflow: auto;
+    flex-wrap: nowrap;
+  }
+  body[data-v2-theme] #app .dept-filters button {
+    flex: none;
+  }
+}
+
+body[data-v2-theme] #app .department-card > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+body[data-v2-theme] #app .dept-foot small {
+  white-space: normal;
+}
+body[data-v2-theme] #app .dept-careers {
+  flex-wrap: wrap;
+}

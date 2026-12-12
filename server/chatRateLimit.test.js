@@ -5,7 +5,7 @@ vi.mock("./chat.js", async (importOriginal) => ({ ...(await importOriginal()), a
 
 const { appRouter } = await import("./routers.js");
 
-const callerFrom = (ip) => appRouter.createCaller({ user: null, req: { ip, protocol: "https", headers: {} }, res: {} });
+const callerFrom = (ip) => appRouter.createCaller({ user: null, req: { ip, socket: { remoteAddress: ip }, protocol: "https", headers: {} }, res: {} });
 const ask = (caller) => caller.chat.ask({ messages: [{ role: "user", content: "ห้องน้ำอยู่ที่ไหน" }] });
 
 describe("chat.ask per-IP limit", () => {
