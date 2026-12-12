@@ -3364,3 +3364,92 @@ summary {
   box-shadow: 0 2px 6px #0003;
   pointer-events: none;
 }
+
+/* Tap-to-start screen while nobody is using the kiosk (like the classic kiosk). */
+#attract {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 3.5dvh, 32px);
+  padding: 32px;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  color: white;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 30%, #47cec638, transparent 40%),
+    linear-gradient(150deg, #061d30, #093947 65%, #0b4b54);
+}
+#attract[hidden] {
+  display: none;
+}
+#attract img {
+  height: min(36dvh, 360px);
+  width: auto;
+  filter: drop-shadow(0 24px 30px #0006);
+  animation: attract-bob 4s ease-in-out infinite;
+}
+#attract h2 {
+  font-size: clamp(32px, 5vmin, 56px);
+  font-weight: 800;
+  color: white;
+}
+#attract p {
+  margin: 0.3em 0 0;
+  color: #bfe8ee;
+  font-size: clamp(16px, 2.2vmin, 22px);
+}
+#attract .attract-tap {
+  padding: 0.65em 1.6em;
+  border-radius: 99px;
+  color: #08253b;
+  background: var(--gold);
+  font-size: clamp(20px, 2.8vmin, 28px);
+  font-weight: 800;
+  box-shadow: 0 14px 30px #0000004d;
+  animation: attract-bob 2.4s ease-in-out infinite;
+}
+#attract .attract-qr {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border-radius: 20px;
+  color: #10283a;
+  background: #fffffff0;
+  text-align: left;
+}
+#attract .attract-qr .qr {
+  width: 112px;
+  height: 112px;
+}
+#attract .attract-qr > span:last-child {
+  max-width: 260px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+#attract .attract-qr strong {
+  display: block;
+  font-size: 17px;
+}
+@keyframes attract-bob {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #attract img,
+  #attract .attract-tap {
+    animation: none;
+  }
+}
+#attract .attract-qr .qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

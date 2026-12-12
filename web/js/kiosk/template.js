@@ -216,4 +216,11 @@ export const markup = `<link rel="stylesheet" href="/css/kiosk-v2.css"><div clas
   </div>
 </dialog>
 <div id="toast" hidden role="status"></div>
+<button id="attract" hidden aria-label="แตะหน้าจอเพื่อเริ่มใช้งาน">
+  <img src="/mascots/greeting.webp" alt="" />
+  <div><h2>สวัสดีค่ะ หนูน้องปลาทู</h2><p>ผู้ช่วยนำทางและประชาสัมพันธ์ วิทยาลัยเทคนิคสมุทรสงคราม</p></div>
+  <span class="attract-tap">แตะหน้าจอเพื่อเริ่มใช้งาน</span>
+  <span class="attract-qr"><span class="qr" role="img" aria-label="QR เปิดแอปน้องปลาทูบนมือถือ"></span>
+    <span><strong>ใช้บนมือถือก็ได้</strong>สแกนเพื่อเปิดแอปน้องปลาทู นำทางด้วย GPS ได้ทั้งวิทยาลัย</span></span>
+</button>
 </div>`;

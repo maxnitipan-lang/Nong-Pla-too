@@ -24,6 +24,7 @@ import { apiPost } from "../api.js";
 import { walkMinutes } from "../directions.js";
 import { placeEn } from "/shared/placeNamesEn.js";
 import { GREETING_PHRASE } from "/shared/speechText.js";
+import { fillQrCodes } from "../qr.js";
 
 const actions = {
   "dept-quiz": "เกมเลือกสาขา",
@@ -422,7 +423,26 @@ export function mountKiosk({
     $("#toast").textContent = "";
     root.activeElement?.blur();
     onReset();
+    sleep();
   }
+  // "Tap to start" screen (like the classic kiosk) while nobody is using the kiosk.
+  const attract = $("#attract");
+  function sleep() {
+    if (!attract.hidden) return;
+    attract.hidden = false;
+    const qr = attract.querySelector(".qr");
+    if (!qr.dataset.qr) {
+      qr.dataset.qr = `${shareOrigin()}/app?openExternalBrowser=1`;
+      void fillQrCodes(attract);
+    }
+  }
+  function wake() {
+    if (attract.hidden) return;
+    attract.hidden = true;
+    armIdle();
+  }
+  // The tap that wakes the kiosk also unlocks sound, so Nong Platoo greets (see greet()).
+  attract.onclick = wake;
   function confirmEnd(auto = false) {
     if (warning) return;
     warning = auto;
@@ -623,6 +643,7 @@ export function mountKiosk({
       seen.add(id);
       if (seen.size > 128) seen.delete(seen.values().next().value);
       if (type === "ROBOT_ARRIVED") {
+        wake();
         go("home");
         armIdle();
         toast("แตะไมค์ หรือพิมพ์คำถามได้เลยค่ะ");
@@ -643,6 +664,7 @@ export function mountKiosk({
       map.reload();
     },
     warn() {
+      if (!attract.hidden) return;
       if (map.tracking) return armIdle();
       if (
         visited ||
@@ -651,10 +673,10 @@ export function mountKiosk({
         chat.s.messages.length > 1 ||
         input.value ||
         chat.s.phase !== "idle" ||
-        chat.s.settings.speakReplies
+        !chat.s.settings.speakReplies
       )
         confirmEnd(true);
-      else armIdle();
+      else sleep(); // nothing to clear: go straight to the tap-to-start screen
     },
   };
 }
