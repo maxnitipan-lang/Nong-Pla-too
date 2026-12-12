@@ -218,9 +218,24 @@ export function mountKiosk({
     );
     $("#sound").title = $("#sound").getAttribute("aria-label");
     $("#sound").innerHTML =
-      ui[s.settings.speakReplies ? "volume-2" : "volume-x"];
+      ui[s.settings.speakReplies ? "volume-2" : "volume-x"] +
+      `<span>${s.settings.speakReplies ? "เสียงเปิด" : "เสียงปิด"}</span>`;
     $("#send").disabled = chat.busy;
     input.placeholder = s.interim || "พิมพ์ถามน้องปลาทูได้เลยค่ะ";
+  }
+  // What visitors usually ask next, by topic of the question just asked.
+  const FOLLOW_UPS = [
+    [/สมัคร|เอกสาร|ค่าเทอม/, ["ต้องเตรียมเอกสารอะไรบ้าง?", "ค่าเทอมเท่าไหร่?", "มีสาขาอะไรบ้าง?"]],
+    [/สาขา|เรียน|หลักสูตร/, ["จบแล้วทำงานอะไรได้บ้าง?", "สมัครเรียนอย่างไร?", "ค่าเทอมเท่าไหร่?"]],
+    [/ติดต่อ|โทร|เวลา/, ["เวลาทำการกี่โมง?", "งานทะเบียนอยู่ที่ไหน?", "ห้องน้ำอยู่ไหน?"]],
+    [/อยู่ไหน|อยู่ที่ไหน|อาคาร|ห้อง|ไปยังไง|จอดรถ/, ["ห้องน้ำอยู่ไหน?", "ที่จอดรถอยู่ตรงไหน?", "ติดต่อได้อย่างไร?"]],
+  ];
+  const FOLLOW_DEFAULT = ["สมัครเรียนอย่างไร?", "มีสาขาอะไรบ้าง?", "ห้องน้ำอยู่ไหน?"];
+  function followUps(q) {
+    const list = FOLLOW_UPS.find(([re]) => re.test(q))?.[1] || FOLLOW_DEFAULT;
+    const asked = q.replace(/[?？\s]/g, "");
+    const picks = list.filter(x => x.replace(/[?？\s]/g, "") !== asked).slice(0, 3);
+    return `<div class="follow"><small>ถามต่อได้เลยค่ะ</small>${picks.map(x => `<button data-ask="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
   }
   function extras(m, q, i) {
     let html = m.extra || "";
@@ -250,10 +265,12 @@ export function mountKiosk({
         html +=
           '<button data-action-name="open-departments">ดูสาขาวิชาทั้งหมด</button>';
     }
+    // Thai only: the questions are asked as written (English visitors type their own).
+    if (i === chat.s.messages.length - 1 && !m.offline && !isEnglish()) html += followUps(q);
     if (m.feedback)
       html += m.rated
         ? "<small>ขอบคุณสำหรับความคิดเห็นค่ะ</small>"
-        : `<div><button class="rate" data-rate="${i}" data-good="1">มีประโยชน์</button><button class="rate" data-rate="${i}" data-good="0">ยังไม่ตรงคำถาม</button></div>`;
+        : `<div class="rating"><small>คำตอบนี้ช่วยได้ไหมคะ</small><button class="rate" data-rate="${i}" data-good="1">มีประโยชน์</button><button class="rate" data-rate="${i}" data-good="0">ยังไม่ตรงคำถาม</button></div>`;
     return html;
   }
   function update(s, prev) {
@@ -381,7 +398,7 @@ export function mountKiosk({
     clear();
     map.reset();
     chat.set({
-      settings: { ...chat.s.settings, speakReplies: false, handsFree: false },
+      settings: { ...chat.s.settings, speakReplies: true, handsFree: false },
     });
     $("#toast").hidden = true;
     $("#toast").textContent = "";
@@ -541,9 +558,12 @@ export function mountKiosk({
   chat.inline = { update, fallback, routeText, level };
   // The movable robot has no verified fixed position. Do not use the saved kiosk coordinates for chat.
   chat.atKiosk = false;
+  // The kiosk talks by default (visitors should hear Platoo without finding a button).
   chat.set({
-    settings: { ...chat.s.settings, handsFree: false, speakReplies: false },
+    settings: { ...chat.s.settings, handsFree: false, speakReplies: true },
   });
+  // Browsers only allow sound after a tap: any tap on the kiosk unlocks it for the reply.
+  root.addEventListener("pointerdown", unlockAudio, { capture: true });
   window.addEventListener("offline", () => status(chat.s));
   window.addEventListener("online", () => status(chat.s));
   document.addEventListener("visibilitychange", () => {

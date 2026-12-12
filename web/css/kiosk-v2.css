@@ -3241,3 +3241,58 @@ summary {
     left: 10px;
   }
 }
+
+/* Kiosk fixes: a labelled sound button, the map hands walking to the phone, follow-up questions. */
+#sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: 48px;
+  padding: 0 0.9em 0 0.7em;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+}
+#sideChat #sound {
+  min-height: 40px;
+  padding: 0 0.7em 0 0.55em;
+  font-size: 14px;
+}
+@media (min-width: 861px) {
+  /* A kiosk can't walk with you: hide GPS here and let the QR hand the route to a phone. */
+  .walk-actions .gps-start {
+    display: none;
+  }
+  .walk-actions .scan-card {
+    grid-column: 1/-1;
+  }
+}
+.msg .follow {
+  margin-top: 0.6em;
+}
+.msg .follow small,
+.msg .rating small {
+  display: block;
+  color: var(--sub);
+  font-size: 0.85em;
+  margin-top: 0.4em;
+}
+.msg .follow button {
+  min-height: 44px;
+  background: var(--v-mint);
+  border-color: transparent;
+  font-weight: 600;
+}
+.msg .rating .rate {
+  min-height: 36px;
+  font-size: 0.75em;
+  color: var(--sub);
+  background: transparent;
+}
+/* The labelled sound button is wider: put the status pill on its own row under it. */
+.state:has(+ #sound) {
+  top: calc(5% + 56px);
+}
+#sideChat .state:has(+ #sound) {
+  top: calc(5% + 46px);
+}

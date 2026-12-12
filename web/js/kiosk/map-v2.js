@@ -388,7 +388,7 @@ export function campus({ toast, modal, root, markerHtml }) {
  <div class="walk-actions">
  <button class="scan-card" data-qr-open>
    <span class="scan-image" aria-hidden="true" data-qr="${esc(handoff(selected))}"></span>
-   <span class="scan-copy"><strong>สแกนด้วยมือถือ</strong><span>แตะเริ่มนำทาง แล้วเดินตามแผนที่ได้เลย</span><b>${ui.maximize}ขยาย QR</b></span>
+   <span class="scan-copy"><strong>สแกนด้วยมือถือ</strong><span>มือถือจะนำทางให้ระหว่างเดิน</span><b>${ui.maximize}ขยาย QR</b></span>
    <span class="scan-mobile">${ui["qr-code"]}แชร์ผ่าน QR</span>
  </button>
  <button class="primary gps-start" data-navigate>${ui.navigate}เริ่มนำทางด้วย GPS</button>

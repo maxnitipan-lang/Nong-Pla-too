@@ -34,6 +34,9 @@ pairs(`
 เปลี่ยนเป็นโหมดสว่าง|Switch to light mode
 เปิดเสียงอ่านข้อความ|Read answers aloud
 ปิดเสียงอ่านข้อความ|Mute replies
+เสียงเปิด|Sound on
+เสียงปิด|Sound off
+คำตอบนี้ช่วยได้ไหมคะ|Was this helpful?
 แตะหรือพิมพ์ถามได้เลย|Tap or type to ask
 แตะเพื่อพูด|Tap to talk
 พูดจบแล้ว|Finish
@@ -124,6 +127,7 @@ QR ข่าวสารวิทยาลัย|College news QR code
 ส่งไปมือถือ|Send to phone
 สแกนด้วยมือถือ|Scan with your phone
 แตะเริ่มนำทาง แล้วเดินตามแผนที่ได้เลย|Tap Start GPS navigation and follow the route.
+มือถือจะนำทางให้ระหว่างเดิน|Your phone guides you as you walk.
 ขยาย QR|Enlarge QR
 แชร์ผ่าน QR|Share QR
 อนุญาตตำแหน่ง แล้วเดินตามเส้นสีน้ำเงิน|Allow location access, then follow the blue line.
