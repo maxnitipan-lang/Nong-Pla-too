@@ -7,6 +7,7 @@ import {
   search,
   starts,
   startName,
+  defaultStart,
   routeTo,
   handoff,
 } from "./data-v2.js";
@@ -24,7 +25,7 @@ import { fillQrCodes } from "../qr.js";
 import { esc } from "../util.js";
 const center = CAMPUS_OVERVIEW.mapCenter,
   project = makeProjector(center);
-export function campus({ toast, modal, root, markerHtml }) {
+export function campus({ toast, modal, root, markerHtml, say = () => undefined }) {
   const $ = s => root.querySelector(s);
   let foot = null;
   const surface = $("#surface"),
@@ -37,11 +38,13 @@ export function campus({ toast, modal, root, markerHtml }) {
     selected,
     route,
     routeMode = false,
-    from = starts.find(n => n.gate),
+    from = defaultStart(),
     mode = 3,
     visible = false,
     stamp = 0;
   let startTag,
+    turnTag,
+    step = null, // the route step the camera is showing (tap a step in the list)
     walker,
     labels = [],
     press,
@@ -143,6 +146,15 @@ export function campus({ toast, modal, root, markerHtml }) {
           Math.round(pos[1]) +
           "px) translate(-50%,0)";
     }
+    if (turnTag) {
+      const s = route && !guide.active && step != null ? route.steps[step] : null;
+      const pos = s && camera.project({ x: project(...s.at)[0], y: 1, z: project(...s.at)[1] });
+      turnTag.hidden = !pos;
+      if (pos) {
+        turnTag.textContent = String(step + 1);
+        turnTag.style.transform = `translate(${Math.round(pos[0])}px,${Math.round(pos[1])}px) translate(-50%,-50%)`;
+      }
+    }
     let taken = [];
     const w = surface.clientWidth,
       h = surface.clientHeight;
@@ -206,7 +218,10 @@ export function campus({ toast, modal, root, markerHtml }) {
   function refresh() {
     setTour(false);
     tour.hidden = mode !== 3 || !!route || guide.active;
-    if (startTag) startTag.hidden = !route || guide.active;
+    if (startTag) {
+      startTag.hidden = !route || guide.active;
+      startTag.textContent = from?.kiosk ? "คุณอยู่ที่นี่" : "จุดเริ่มต้น";
+    }
     labelState();
     camera?.update(selected, route);
     if (guide.progress && guide.following) recenter(guide.progress.fix);
@@ -220,7 +235,7 @@ export function campus({ toast, modal, root, markerHtml }) {
     releaseCamera();
   }
   function releaseCamera() {
-    walker = startTag = null;
+    walker = startTag = turnTag = null;
     stamp++;
     visible = false;
     stop();
@@ -275,6 +290,10 @@ export function campus({ toast, modal, root, markerHtml }) {
       startTag.hidden = true;
       startTag.textContent = "จุดเริ่มต้น";
       surface.append(startTag);
+      turnTag = document.createElement("span");
+      turnTag.className = "turn-tag";
+      turnTag.hidden = true;
+      surface.append(turnTag);
       walker = document.createElement("span");
       walker.className = "walker";
       walker.hidden = true;
@@ -383,7 +402,7 @@ export function campus({ toast, modal, root, markerHtml }) {
           `<option value="${esc(n.id)}" ${from === n ? "selected" : ""}>${esc(startName(n))}</option>`
       )
       .join("")}</select>
- ${!route ? "<p>ยังไม่มีข้อมูลทางเดินถึงทางเข้าจุดนี้ ลองสอบถามประชาสัมพันธ์ค่ะ</p>" : `<h3>${route.summary}</h3><ol>${route.steps.map(s => `<li data-en="${esc(s.instructionEn + (s.distance >= 1 ? " " + Math.round(s.distance) + " m" : ""))}">${esc(s.instruction)} ${s.distance >= 1 ? Math.round(s.distance) + " ม." : ""}</li>`).join("")}</ol>`}`;
+ ${!route ? "<p>ยังไม่มีข้อมูลทางเดินถึงทางเข้าจุดนี้ ลองสอบถามประชาสัมพันธ์ค่ะ</p>" : `<h3>${route.summary}</h3><p class="step-hint">แตะแต่ละขั้นตอนเพื่อดูจุดนั้นบนแผนที่</p><ol class="steps">${route.steps.map((s, i) => `<li><button data-step="${i}" ${step === i ? 'aria-current="step"' : ""} data-en="${esc(s.instructionEn + (s.distance >= 1 ? " " + Math.round(s.distance) + " m" : ""))}">${esc(s.instruction)} ${s.distance >= 1 ? Math.round(s.distance) + " ม." : ""}</button></li>`).join("")}</ol>`}`;
     results.innerHTML = `<button data-back>${ui["arrow-left"]} ${routeMode ? "ข้อมูลสถานที่" : "กลับไปที่รายการ"}</button><h2>${esc(b.name)}</h2>
  <div class="walk-actions">
  <button class="scan-card" data-qr-open>
@@ -402,6 +421,7 @@ export function campus({ toast, modal, root, markerHtml }) {
       $("#from").onchange = e => {
         from = starts.find(n => n.id === e.target.value);
         select(selected, true);
+        if (route) say(route, find(selected));
       };
   }
   function select(id, go = false) {
@@ -409,8 +429,9 @@ export function campus({ toast, modal, root, markerHtml }) {
     control = null;
     selected = id || null;
     routeMode = go;
-    if (from?.buildingId === id && id) from = starts.find(n => n.gate);
+    if (from?.buildingId === id && id) from = defaultStart();
     route = go ? routeTo(from, id) : null;
+    step = null;
     panel();
     refresh();
   }
@@ -433,7 +454,21 @@ export function campus({ toast, modal, root, markerHtml }) {
     if (!d) return;
     if (d.id) select(d.id);
     if ("back" in d) select(routeMode ? selected : null);
-    if ("go" in d) select(selected, true);
+    if ("go" in d) {
+      select(selected, true);
+      if (route) say(route, find(selected));
+    }
+    if (d.step != null && route?.steps[Number(d.step)]) {
+      // Fly to that turn and mark it; the list shows which step is on the map.
+      step = Number(d.step);
+      control = null;
+      setTour(false);
+      const [x, z] = project(...route.steps[step].at);
+      camera?.follow(x, z);
+      results.querySelectorAll("[data-step]").forEach(b => b.toggleAttribute("aria-current", Number(b.dataset.step) === step));
+      results.querySelector('[aria-current]')?.setAttribute("aria-current", "step");
+      frame();
+    }
     if ("navigate" in d && selected) {
       stop();
       guide.start(selected);
@@ -599,7 +634,7 @@ export function campus({ toast, modal, root, markerHtml }) {
     },
     reload() {
       layout = null;
-      from = starts.find(n => n.id === from?.id) ?? starts.find(n => n.gate);
+      from = starts.find(n => n.id === from?.id) ?? defaultStart();
       if (!find(selected)) {
         guide.finish();
         selected = null;
@@ -614,9 +649,10 @@ export function campus({ toast, modal, root, markerHtml }) {
     },
     leave,
     stop,
-    select(id, route) {
+    select(id, go) {
       input.value = "";
-      select(id, route);
+      select(id, go);
+      if (go && route) say(route, find(id));
     },
     reset() {
       guide.reset();
@@ -625,7 +661,7 @@ export function campus({ toast, modal, root, markerHtml }) {
       routeMode = false;
       input.value = "";
       results.replaceChildren();
-      from = starts.find(n => n.gate);
+      from = defaultStart();
       mode = 3;
     },
   };

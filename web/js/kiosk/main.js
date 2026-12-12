@@ -21,6 +21,8 @@ import { unlockAudio } from "../voice.js";
 import { renderMarkdown } from "../markdown.js";
 import { makeBulletin } from "./bulletin.js";
 import { apiPost } from "../api.js";
+import { walkMinutes } from "../directions.js";
+import { placeEn } from "/shared/placeNamesEn.js";
 
 const actions = {
   "dept-quiz": "เกมเลือกสาขา",
@@ -69,7 +71,21 @@ export function mountKiosk({
     toastTimer;
   bindData(state, network, buildingLogo, shareOrigin);
   const displayNews = makeBulletin($("#bulletin"), newsUrl, newsKind, newsWhen);
-  const map = campus({ root, toast, modal, markerHtml });
+  // Nong Platoo reads the route aloud (like the classic kiosk): distance, time, the first turns.
+  function sayRoute(route, place) {
+    if (!route || !place || !chat.s.settings.speakReplies) return;
+    const en = isEnglish();
+    const metres = Math.round(route.distance);
+    const minutes = walkMinutes(route.distance);
+    const steps = route.steps
+      .filter(s => s.maneuver !== "arrive")
+      .map(s => (en ? s.instructionEn : s.instruction) + (s.distance >= 1 ? (en ? ` ${Math.round(s.distance)} metres` : ` ${Math.round(s.distance)} เมตร`) : ""));
+    const text = en
+      ? `To ${placeEn(place.name) ?? place.name}: ${metres} metres, about ${minutes} minutes. ${steps.join(", then ")}.`
+      : `ไป${place.name} ${metres} เมตร เดินประมาณ ${minutes} นาทีค่ะ ${steps.join(" แล้ว")}`;
+    void chat.speakReply(text, chat.session);
+  }
+  const map = campus({ root, toast, modal, markerHtml, say: sayRoute });
   function syncTheme() {
     const dark = state.theme === "dark";
     host.dataset.theme =

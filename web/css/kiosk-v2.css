@@ -3296,3 +3296,64 @@ summary {
 #sideChat .state:has(+ #sound) {
   top: calc(5% + 46px);
 }
+
+/* Route steps: tap one to fly the map to that turn; the number marks it on the map. */
+.steps {
+  padding-left: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  counter-increment: step;
+}
+.steps button {
+  display: flex;
+  gap: 0.6em;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 44px;
+  margin: 0.2em 0;
+  padding: 0.55em 0.7em;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+.steps button::before {
+  content: counter(step);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  font-weight: 700;
+  color: white;
+  background: #1455b9;
+}
+.steps button[aria-current] {
+  background: var(--v-mint);
+  border-color: var(--line);
+}
+.step-hint {
+  color: var(--sub);
+  font-size: 0.85em;
+}
+.turn-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  border: 3px solid white;
+  border-radius: 50%;
+  font-weight: 700;
+  color: white;
+  background: #e8590c;
+  box-shadow: 0 2px 6px #0003;
+  pointer-events: none;
+}

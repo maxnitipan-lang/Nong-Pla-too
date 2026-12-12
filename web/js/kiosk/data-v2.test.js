@@ -16,6 +16,7 @@ import {
   bindData,
   routeTo,
   starts,
+  defaultStart,
   routeText,
   search,
   answer,
@@ -174,5 +175,26 @@ describe("Kiosk V2", () => {
     expect(answer("งานทะเบียนอยู่ที่ไหน?").more).toContain(
       'data-route="personnel-registration"'
     );
+  });
+  it("starts routes at the kiosk's saved spot (คุณอยู่ที่นี่), else at the gate", () => {
+    expect(defaultStart().gate).toBeTruthy();
+    const gate = graph.nodes.find(n => n.gate);
+    // A spot ~40 m inside the gate.
+    bindData(
+      { buildings: CAMPUS_BUILDINGS, news: [], kiosk: { name: "ตู้หน้าอาคาร", lat: gate.lat - 0.0003, lng: gate.lng } },
+      graph,
+      () => null,
+      () => ""
+    );
+    const start = defaultStart();
+    expect(start.kiosk).toBe(true);
+    expect(start.name).toContain("คุณอยู่ที่นี่");
+    expect(starts[0]).toBe(start);
+    const route = routeTo(start, "personnel-registration");
+    expect(route?.steps.length).toBeGreaterThan(1);
+    expect(route.steps.every(s => Array.isArray(s.at))).toBe(true);
+    // The gate fallback (no spot saved in admin) is not "you are here".
+    bindData({ buildings: CAMPUS_BUILDINGS, news: [], kiosk: { name: "ประตู", lat: gate.lat, lng: gate.lng, fallback: true } }, graph, () => null, () => "");
+    expect(defaultStart().kiosk).toBeUndefined();
   });
 });

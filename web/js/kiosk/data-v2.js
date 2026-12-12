@@ -28,10 +28,20 @@ export function bindData(state, graph, buildingLogo, shareOrigin) {
   getImage = buildingLogo;
   origin = shareOrigin;
   index = makeIndex();
-  starts = network.nodes.filter(
-    n => n.gate || (n.buildingId && find(n.buildingId))
-  );
+  // The kiosk's spot saved in admin (not the gate fallback): routes start here, "คุณอยู่ที่นี่".
+  const k = state.kiosk;
+  kioskStart =
+    k && !k.fallback && Number.isFinite(k.lat) && Number.isFinite(k.lng)
+      ? { id: "__kiosk", kiosk: true, name: "คุณอยู่ที่นี่ · " + (k.name || "ตู้น้องปลาทู"), lat: k.lat, lng: k.lng }
+      : null;
+  starts = [
+    ...(kioskStart ? [kioskStart] : []),
+    ...network.nodes.filter(n => n.gate || (n.buildingId && find(n.buildingId))),
+  ];
 }
+export let kioskStart = null;
+/** Where a route starts unless the visitor picks another spot: the kiosk, else the main gate. */
+export const defaultStart = () => kioskStart ?? starts.find(n => n.gate);
 export const find = id => places.find(b => b.id === id);
 export function photo(b, style = "photo") {
   const img = getImage(b);
@@ -46,7 +56,7 @@ export function photo(b, style = "photo") {
     : "";
 }
 export const startName = n =>
-  n.gate
+  n.gate || n.kiosk
     ? n.name
     : find(n.buildingId).shortName +
       (n.entranceLabel ? " · " + n.entranceLabel : "");
