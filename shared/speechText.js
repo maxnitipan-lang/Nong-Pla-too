@@ -268,4 +268,5 @@ export function spokenText(raw) {
 }
 
 
-export const GREETING_PHRASE = "สวัสดีค่ะ มีอะไรให้ช่วยไหมคะ";
+// The judges asked for this exact greeting. Its voice is made ahead at start-up (server/voice.js).
+export const GREETING_PHRASE = "สวัสดีค่ะ มีอะไรให้น้องปลาทูช่วยไหมคะ";

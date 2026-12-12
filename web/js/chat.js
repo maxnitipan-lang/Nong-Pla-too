@@ -68,6 +68,8 @@ const CHAT_ACTIONS_EN = {
 };
 // v2: the voice defaults to "auto" (a natural device voice if there is one, else the AI voice).
 const SETTINGS_KEY = "nong-platoo-voice-settings-v2";
+/** How many times the mic reopens by itself after spoken answers before it waits for a tap. */
+const HANDS_FREE_ROUNDS = 3;
 const DEFAULT_SETTINGS = { speakReplies: true, handsFree: true, engine: "auto", rate: 1 };
 
 /** Steps to turn the microphone on, per device. */
@@ -297,7 +299,12 @@ export class PlatooChat {
       }
       await this.speakReply(reply, session);
       if (session !== this.session) return;
-      if (fromVoice && this.s.settings.handsFree) this.startListening();
+      // Hands-free: listen again after a spoken answer, for a few rounds only (a noisy room
+      // could otherwise keep it going); a tap on the mic starts a new count.
+      if (fromVoice && this.s.settings.handsFree && (this.autoRounds ?? 0) < HANDS_FREE_ROUNDS) {
+        this.autoRounds = (this.autoRounds ?? 0) + 1;
+        this.startListening();
+      }
     } catch (error) {
       if (session !== this.session) return;
       if (this.inline) { this.inline.fallback(q); return; }
@@ -375,6 +382,7 @@ export class PlatooChat {
     else if (phase === "idle" || phase === "preparing") {
       if (phase === "preparing") this.stopAll(); // a new question: drop the voice still being made
       this.misses = 0;
+      this.autoRounds = 0;
       this.startListening();
     } else this.stopAll();
   }

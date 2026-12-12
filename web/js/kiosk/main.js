@@ -23,6 +23,7 @@ import { makeBulletin } from "./bulletin.js";
 import { apiPost } from "../api.js";
 import { walkMinutes } from "../directions.js";
 import { placeEn } from "/shared/placeNamesEn.js";
+import { GREETING_PHRASE } from "/shared/speechText.js";
 
 const actions = {
   "dept-quiz": "เกมเลือกสาขา",
@@ -414,8 +415,9 @@ export function mountKiosk({
     clear();
     map.reset();
     chat.set({
-      settings: { ...chat.s.settings, speakReplies: true, handsFree: false },
+      settings: { ...chat.s.settings, speakReplies: true, handsFree: true },
     });
+    greeted = false;
     $("#toast").hidden = true;
     $("#toast").textContent = "";
     root.activeElement?.blur();
@@ -575,11 +577,23 @@ export function mountKiosk({
   // The movable robot has no verified fixed position. Do not use the saved kiosk coordinates for chat.
   chat.atKiosk = false;
   // The kiosk talks by default (visitors should hear Platoo without finding a button).
+  // Like the classic kiosk: ask by voice and the mic opens again after the answer (hands-free).
   chat.set({
-    settings: { ...chat.s.settings, handsFree: false, speakReplies: true },
+    settings: { ...chat.s.settings, handsFree: true, speakReplies: true },
   });
   // Browsers only allow sound after a tap: any tap on the kiosk unlocks it for the reply.
   root.addEventListener("pointerdown", unlockAudio, { capture: true });
+  // The first tap of a visit: Nong Platoo says hello, unless that tap already asked something
+  // or opened the mic. (Later the robot's "arrived" signal greets instead, see platooDemo.)
+  let greeted = false;
+  function greet() {
+    greeted = true;
+    if (!chat.s.settings.speakReplies || chat.s.phase !== "idle" || chat.s.messages.length > 1) return;
+    void chat.speakReply(isEnglish() ? "Hi, I’m Nong Platoo. How can I help?" : GREETING_PHRASE, chat.session);
+  }
+  root.addEventListener("pointerdown", () => {
+    if (!greeted) setTimeout(() => !greeted && greet(), 400);
+  }, { capture: true });
   window.addEventListener("offline", () => status(chat.s));
   window.addEventListener("online", () => status(chat.s));
   document.addEventListener("visibilitychange", () => {
@@ -612,11 +626,8 @@ export function mountKiosk({
         go("home");
         armIdle();
         toast("แตะไมค์ หรือพิมพ์คำถามได้เลยค่ะ");
-        if (chat.s.phase === "idle")
-          void chat.speakReply(
-            isEnglish() ? "Hi, I’m Nong Platoo" : "สวัสดีค่ะ หนูน้องปลาทู",
-            chat.session
-          );
+        greeted = false;
+        greet();
       }
       if (type === "SESSION_END") reset();
       return true;
