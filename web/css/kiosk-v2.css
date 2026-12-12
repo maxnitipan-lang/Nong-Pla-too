@@ -3289,12 +3289,19 @@ summary {
   color: var(--sub);
   background: transparent;
 }
-/* The labelled sound button is wider: put the status pill on its own row under it. */
+/* Sound button on the left, status pill on the right of the same row (not over the mascot). */
 .state:has(+ #sound) {
-  top: calc(5% + 56px);
+  left: auto;
+  right: 4%;
+  transform: none;
+  max-width: calc(92% - 7.5em);
 }
 #sideChat .state:has(+ #sound) {
-  top: calc(5% + 46px);
+  right: 2%;
+}
+/* Chat text: the page font grows to 26px on big screens; keep the conversation calmer. */
+#log {
+  font-size: clamp(17px, calc(0.75vw + 9px), 22px);
 }
 
 /* Route steps: tap one to fly the map to that turn; the number marks it on the map. */
