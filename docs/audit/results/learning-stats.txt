@@ -1,0 +1,4 @@
+by status: [{"status":"approved","approvedBy":"ai","verified":"agree","n":343,"asks":"369"},{"status":"new","approvedBy":"","verified":"pending","n":178,"asks":"371"},{"status":"new","approvedBy":"","verified":"mismatch","n":88,"asks":"98"},{"status":"new","approvedBy":"","verified":"agree","n":22,"asks":"22"},{"status":"approved","approvedBy":"admin","verified":"agree","n":9,"asks":"10"},{"status":"approved","approvedBy":"admin","verified":"pending","n":4,"asks":"4"},{"status":"approved","approvedBy":"admin","verified":"mismatch","n":4,"asks":"6"}]
+disputed: [{"n":0}]
+by source: [{"lastSource":"ai","n":502},{"lastSource":"faq","n":123},{"lastSource":"learned","n":11},{"lastSource":"fallback","n":9},{"lastSource":"news","n":2},{"lastSource":"ai-kiosk","n":1}]
+ai cache rows: [{"n":185}]

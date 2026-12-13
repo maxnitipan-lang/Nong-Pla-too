@@ -1,0 +1,33 @@
+Phase 2 live check after deploy of 9163481 (Render restarted 09:55 UTC = 16:55 Thai)
+FAQ 1/3 "วิทยาลัยอยู่ที่ไหน" → HTTP 200 · ? · client 2776 ms
+  Server-Timing: db;dur=1537.8, cache;dur=62.2, learned;dur=120.5, faq;dur=677.1, total;dur=2418.0
+  {"ok":true,"data":{"reply":"วิทยาลัยเทคนิคสมุทรสงครามตั้งอยู่ที่ 89 หมู่ 12 ถนนเอกชัย ตำบลลาดใหญ่ อำเภอเมือง จ
+FAQ 2/3 "วิทยาลัยอยู่ที่ไหน" → HTTP 200 · ? · client 126 ms
+  Server-Timing: db;dur=0.0, cache;dur=8.3, learned;dur=0.1, faq;dur=2.7, total;dur=12.1
+  {"ok":true,"data":{"reply":"วิทยาลัยเทคนิคสมุทรสงครามตั้งอยู่ที่ 89 หมู่ 12 ถนนเอกชัย ตำบลลาดใหญ่ อำเภอเมือง จ
+FAQ 3/3 "วิทยาลัยอยู่ที่ไหน" → HTTP 200 · ? · client 100 ms
+  Server-Timing: db;dur=0.0, cache;dur=6.7, learned;dur=0.3, faq;dur=2.9, total;dur=10.5
+  {"ok":true,"data":{"reply":"วิทยาลัยเทคนิคสมุทรสงครามตั้งอยู่ที่ 89 หมู่ 12 ถนนเอกชัย ตำบลลาดใหญ่ อำเภอเมือง จ
+AI ทั่วไป "วันนี้รู้สึกเหนื่อยจัง" → HTTP 200 · ? · client 1415 ms
+  Server-Timing: db;dur=0.0, cache;dur=6.6, learned;dur=0.2, faq;dur=5.5, gemini;dur=1142.2, total;dur=1336.4
+  {"ok":true,"data":{"reply":"สู้ ๆ นะครับ พักผ่อนเติมพลังให้เต็มที่แล้วค่อยลุยต่อนะครับ \n\nถ้าเหนื่อย ลองแวะมา
+AI สาขา "อธิบายความต่างของสาขาไอทีกับเทคนิคคอมพิวเตอร์ให้ฟังหน่อย" → HTTP 200 · ? · client 1322 ms
+  Server-Timing: db;dur=0.0, cache;dur=8.2, learned;dur=0.3, faq;dur=43.3, gemini;dur=1191.7, total;dur=1246.1
+  {"ok":true,"data":{"reply":"สาขาวิชาเทคโนโลยีสารสนเทศ (IT) และ **สาขาวิชาเทคนิคคอมพิวเตอร์** เรียนคนละแนวครับโ
+AI รับสมัคร "รอบโควตาปี 2570 ต้องใช้เอกสารอะไรบ้าง" → HTTP 200 · ? · client 1270 ms
+  Server-Timing: db;dur=0.0, cache;dur=6.5, learned;dur=0.1, faq;dur=4.0, gemini;dur=1139.6, total;dur=1151.3
+  {"ok":true,"data":{"reply":"ใช้เอกสารสำหรับการสมัครรอบโควตาปีการศึกษา 2570 ตามนี้นะครับ\n\n- ใบสมัครรอบโควตาปี
+AI ต่อเนื่อง "จบแล้วทำงานอะไร" → HTTP 200 · ? · client 1209 ms
+  Server-Timing: db;dur=0.0, cache;dur=0.0, faq;dur=0.0, gemini;dur=1031.5, total;dur=1034.2
+  {"ok":true,"data":{"reply":"จบจากสาขาวิชาการบัญชีแล้ว สามารถทำงานในสายงานการเงินและบัญชีได้หลากหลายเลยครับ เช่
+AI สถานที่ "ห้องพักครูภาษาอังกฤษอยู่ตรงไหนครับ ช่วยบอกทีครับ" → HTTP 200 · ? · client 1429 ms
+  Server-Timing: db;dur=0.0, cache;dur=12.1, learned;dur=0.1, faq;dur=4.7, gemini;dur=1300.1, total;dur=1320.1
+  {"ok":true,"data":{"reply":"ห้องพักครูภาษาอังกฤษจะอยู่ที่ **อาคาร 3 (สามัญสัมพันธ์)** ครับ \n\nโดยตัวอาคารตั้ง
+
+Notes
+- The JSON field "source" is inside data (printed "?"); the Server-Timing parts show the path: FAQ = no gemini, AI = gemini.
+- FAQ 1/3 is the first question after the restart: db 1,538 ms (first DB connection) and faq 677 ms (first build of the question index).
+  Then db 0.0 ms (60 s cache) and the whole FAQ answer 10–12 ms on the server. Before phase 2 (phase 1 live): db 20–80 ms per question.
+- AI answers: gemini 1,032–1,300 ms, total 1,034–1,336 ms (phase 1 live: gemini 1,138–1,476 ms).
+- "ห้องพักครูภาษาอังกฤษ" → อาคาร 3 (สามัญสัมพันธ์): the data names the building "สาขาวิชาสามัญสัมพันธ์", not an English staff room,
+  so this is the AI's inference, NOT confirmed. Place questions get the full building list (no trimming), so this is not caused by PROMPT_TRIM.

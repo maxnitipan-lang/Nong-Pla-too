@@ -1,0 +1,19 @@
+Live proxy check after deploy of 8b67b54 (13 Dec 2569), GET https://nong-pla-too.onrender.com/api/health
+Plain request (x3):          {"hops":1,"forwardedEntries":3,"clientIpMatchesCloudflare":false,"cloudflareIpFromRight":3}
+With forged XFF (1 entry):   {"hops":1,"forwardedEntries":4,"clientIpMatchesCloudflare":false,"cloudflareIpFromRight":3}
+With forged XFF (2 entries): {"hops":1,"forwardedEntries":5,"clientIpMatchesCloudflare":false,"cloudflareIpFromRight":3}
+Conclusion: three proxies append to X-Forwarded-For (Cloudflare + Render's own layers). The visitor's IP is
+always 3rd from the right, and forged entries only add on the left. trust proxy 1 is WRONG on Render
+(req.ip is a proxy address); the correct value is 3 -> set TRUST_PROXY_HOPS=3, then health must show
+clientIpMatchesCloudflare: true.
+
+After TRUST_PROXY_HOPS=3 was set in Render (13 Dec 2569):
+Plain request:             {"hops":3,"forwardedEntries":3,"clientIpMatchesCloudflare":true,"cloudflareIpFromRight":3}
+With forged XFF (1 entry): {"hops":3,"forwardedEntries":4,"clientIpMatchesCloudflare":true,"cloudflareIpFromRight":3}
+-> req.ip is the visitor's real IP and a forged header does not change it. 0.2 done.
+
+Live smoke check after the change:
+/app 200 (0.18 s) · / 200 (0.21 s) · /admin 200 · /api/admin/overview without login -> FORBIDDEN
+chat "อีเมลวิทยาลัยคืออะไร" -> samutsongkhram.sstc@gmail.com · Server-Timing: db 1182.6, cache 51.1, learned 159.2, faq 204.6, total 1749.6 ms (first question after restart)
+chat "email" -> English contact with email · Server-Timing total 152.6 ms (db 50.3)
+chat "สวัสดี" -> greeting · Server-Timing total 80.7 ms (db 38.5)

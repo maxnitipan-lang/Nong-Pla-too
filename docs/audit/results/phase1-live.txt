@@ -1,0 +1,17 @@
+Phase 1 live check after deploy of 9b850ec (13 Dec 2569). Render restarted ~60 s after push.
+health: {"hops":3,"clientIpMatchesCloudflare":true}
+
+Follow-up "มีสาขาบัญชีไหม" -> "จบแล้วทำงานอะไร": source ai, about การบัญชี (พนักงานบัญชี, เจ้าหน้าที่การเงิน …)
+  Server-Timing db 1433.5 (first DB use after restart), gemini 1476.3, total 3087.1 ms
+"ช่างยนต์อยู่ตึกไหน" -> "แล้วต้องใช้เอกสารอะไรสมัคร": source ai, the document list, routeToBuildingId null (no route)
+  Server-Timing gemini 1138.0, total 1224.7 ms
+"อยากเรียนทำอาหาร" -> "อยู่ตึกไหน": source ai, "สาขาวิชาอาหารและโภชนาการ อยู่ที่ อาคาร 13 … ใกล้กับตึก ICT และโรงอาหาร"
+  Server-Timing gemini 1203.5, total 1282.1 ms
+Phone number in question ("โทรกลับเบอร์ 081-234-5678 เรื่องทวิภาคี"): answer gives the college number 034-711440
+  (the masking itself is checked in server/chatCancel.test.js; the live reply cannot show what was sent)
+2 MB chat body: HTTP 413
+/api/admin/learned/list without login: FORBIDDEN
+
+chat_learned after restart (read-only query, docs/audit/scripts/learning-stats.mjs):
+  new / approvedBy ai / agree : 343   <- moved back to "รอตรวจ"
+  approved / admin           : 17    <- the only answers in use

@@ -1,0 +1,21 @@
+Live checks after phase 4 (deploy 15764b6), 2026-12-13T14:43Z
+/robots.txt  200 | X-Robots-Tag:  | CSP-RO: 1 | HSTS: max-age=15552000
+/sitemap.xml 200 | X-Robots-Tag:  | CSP-RO: 1 | HSTS: max-age=15552000
+/app         200 | X-Robots-Tag:  | CSP-RO: 1 | HSTS: max-age=15552000
+/            200 | X-Robots-Tag:  | CSP-RO: 1 | HSTS: max-age=15552000
+/admin       200 | X-Robots-Tag: noindex, nofollow | CSP-RO: 1 | HSTS: max-age=15552000
+/api/health  200 | X-Robots-Tag: noindex, nofollow | CSP-RO: 1 | HSTS: max-age=15552000
+--- robots.txt
+User-agent: *
+Disallow: /api/
+Allow: /
+
+Sitemap: https://nong-pla-too.onrender.com/sitemap.xml
+--- /app head
+<title>น้องปลาทู · ผู้ช่วยนำทางวิทยาลัยเทคนิคสมุทรสงคราม | Nong Platoo Ontour
+EducationalOrganization
+name="description"
+og:image" content="https://nong-pla-too.onrender.com/icons/icon-512.png"
+rel="canonical" href="https://nong-pla-too.onrender.com/app"
+--- / robots meta: 1
+--- chat: server-timing: db;dur=1219.4, cache;dur=32.9, learned;dur=112.7, faq;dur=234.7, total;dur=1683.9 | {"ok":true,"data":{"reply":"ห้องสมุด อยู่ที่ **อาคา�

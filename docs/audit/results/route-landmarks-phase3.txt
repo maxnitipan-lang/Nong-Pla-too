@@ -1,0 +1,56 @@
+Routes from the college gate (phase 3, landmarks). First step names a building: 24 / 27
+
+สาขาวิชาช่างยนต์: เริ่มเดินไปทางฝ่ายปกครอง (ทิศใต้) 52 ม. → เลี้ยวซ้าย 21 ม. → ถึงสาขาวิชาช่างยนต์
+  EN: Start walking towards Student Affairs (south) → Turn left → You have arrived at Auto Mechanics
+สาขาวิชาอิเล็กทรอนิกส์และเทคโนโลยีสารสนเทศ: เริ่มเดินไปทางอิเล็กทรอนิกส์ / IT (ทิศใต้) 103 ม. → เลี้ยวซ้าย 23 ม. → เลี้ยวซ้าย 14 ม. → ถึงสาขาวิชาอิเล็กทรอนิกส์และเทคโนโลยีสารสนเทศ
+  EN: Start walking towards Electronics / IT (south) → Turn left → Turn left → You have arrived at Electronics and IT
+อาคาร 8 · ช่างไฟฟ้ากำลัง (ฝั่งซ้าย): เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เลี้ยวซ้าย 29 ม. → ถึงอาคาร 8 · ช่างไฟฟ้ากำลัง (ฝั่งซ้าย)
+  EN: Start walking towards Electrical Power / Construction (south) → Turn left → You have arrived at Building 8 · Electrical Power (left side)
+อาคาร 11 (ตึก ICT): เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงซ้าย 16 ม. → เลี้ยวซ้าย แล้วเดินไปทางช่างก่อสร้าง 46 ม. → เลี้ยวขวา แล้วเดินไปทางหอประชุม / โรงอาหาร 81 ม. → เลี้ยวซ้าย 21 ม. → เลี้ยวซ้าย 13 ม. → ถึงอาคาร 11 (ตึก ICT)
+  EN: Start walking towards Electrical Power / Construction (south) → Bear left → Turn left, then walk towards Construction → Turn right, then walk towards the Auditorium / Canteen → Turn left → Turn left → You have arrived at Building 11 (ICT Building)
+อาคาร 3 (สามัญสัมพันธ์): เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงขวา 21 ม. → เลี้ยวซ้าย แล้วเดินไปทางบุคคล / ทะเบียน 43 ม. → เลี้ยวซ้าย 16 ม. → เลี้ยวขวา แล้วเดินไปทางหอประชุม / โรงอาหาร 37 ม. → เลี้ยวขวา แล้วเดินไปทางอาคาร 85 ปี 37 ม. → เลี้ยวซ้าย 9 ม. → ถึงอาคาร 3 (สามัญสัมพันธ์)
+  EN: Start walking towards Electrical Power / Construction (south) → Bear right → Turn left, then walk towards Personnel / Registration → Turn left → Turn right, then walk towards the Auditorium / Canteen → Turn right, then walk towards Building 85 → Turn left → You have arrived at Building 3 (General Education)
+อาคาร 4 (พาณิชยกรรม): เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงซ้าย 16 ม. → เลี้ยวซ้าย แล้วเดินไปทางช่างก่อสร้าง 46 ม. → เลี้ยวขวา แล้วเดินไปทางฝ่ายพัสดุ 131 ม. → เลี้ยวขวา แล้วเดินไปทางพัฒนาศักยภาพนักเรียน 73 ม. → เลี้ยวขวา 20 ม. → ถึงอาคาร 4 (พาณิชยกรรม)
+  EN: Start walking towards Electrical Power / Construction (south) → Bear left → Turn left, then walk towards Construction → Turn right, then walk towards Supplies → Turn right, then walk towards the Student Development Building → Turn right → You have arrived at Building 4 (Business)
+สาขาวิชาคหกรรมศาสตร์: เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงซ้าย 16 ม. → เลี้ยวซ้าย แล้วเดินไปทางช่างก่อสร้าง 46 ม. → เลี้ยวขวา แล้วเดินไปทางฝ่ายพัสดุ 131 ม. → เลี้ยวขวา 21 ม. → เลี้ยวขวา 17 ม. → ถึงสาขาวิชาคหกรรมศาสตร์
+  EN: Start walking towards Electrical Power / Construction (south) → Bear left → Turn left, then walk towards Construction → Turn right, then walk towards Supplies → Turn right → Turn right → You have arrived at Home Economics
+สาขาวิชาอาหารและโภชนาการ: เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงซ้าย 16 ม. → เลี้ยวซ้าย แล้วเดินไปทางช่างก่อสร้าง 46 ม. → เลี้ยวขวา แล้วเดินไปทางหอประชุม / โรงอาหาร 81 ม. → เลี้ยวซ้าย 21 ม. → เลี้ยวขวา 14 ม. → ถึงสาขาวิชาอาหารและโภชนาการ
+  EN: Start walking towards Electrical Power / Construction (south) → Bear left → Turn left, then walk towards Construction → Turn right, then walk towards the Auditorium / Canteen → Turn left → Turn right → You have arrived at Food and Nutrition
+อาคารพัฒนาศักยภาพนักเรียน นักศึกษา (จั่วคู่): เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงซ้าย 16 ม. → เลี้ยวซ้าย แล้วเดินไปทางช่างก่อสร้าง 46 ม. → เลี้ยวขวา แล้วเดินไปทางฝ่ายพัสดุ 131 ม. → เลี้ยวขวา 73 ม. → เลี้ยวขวา 20 ม. → ถึงอาคารพัฒนาศักยภาพนักเรียน นักศึกษา (จั่วคู่)
+  EN: Start walking towards Electrical Power / Construction (south) → Bear left → Turn left, then walk towards Construction → Turn right, then walk towards Supplies → Turn right → Turn right → You have arrived at Student Development Building (Twin Gable)
+อาคาร 85 ปี: เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงขวา 21 ม. → เลี้ยวซ้าย แล้วเดินไปทางบุคคล / ทะเบียน 43 ม. → เลี้ยวซ้าย 16 ม. → เลี้ยวขวา แล้วเดินไปทางสามัญสัมพันธ์ 37 ม. → เลี้ยวขวา 54 ม. → เลี้ยวขวา 9 ม. → ถึงอาคาร 85 ปี
+  EN: Start walking towards Electrical Power / Construction (south) → Bear right → Turn left, then walk towards Personnel / Registration → Turn left → Turn right, then walk towards General Education → Turn right → Turn right → You have arrived at Building 85
+อาคารสถาบันการอาชีวศึกษาภาคกลาง 5: เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงซ้าย 16 ม. → เลี้ยวซ้าย 22 ม. → เลี้ยวขวา 17 ม. → เลี้ยวขวา 3 ม. → ถึงอาคารสถาบันการอาชีวศึกษาภาคกลาง 5
+  EN: Start walking towards Electrical Power / Construction (south) → Bear left → Turn left → Turn right → Turn right → You have arrived at Central Vocational Institute 5
+หอประชุม 1: เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงขวา 21 ม. → เลี้ยวซ้าย แล้วเดินไปทางบุคคล / ทะเบียน 43 ม. → เลี้ยวซ้าย 16 ม. → เลี้ยวขวา แล้วเดินไปทางหอประชุม / โรงอาหาร 28 ม. → เลี้ยวซ้าย 12 ม. → ถึงหอประชุม 1
+  EN: Start walking towards Electrical Power / Construction (south) → Bear right → Turn left, then walk towards Personnel / Registration → Turn left → Turn right, then walk towards the Auditorium / Canteen → Turn left → You have arrived at Auditorium 1
+โรงอาหาร: เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงซ้าย 16 ม. → เลี้ยวซ้าย แล้วเดินไปทางช่างก่อสร้าง 46 ม. → เลี้ยวขวา แล้วเดินไปทางหอประชุม / โรงอาหาร 63 ม. → เลี้ยวขวา 5 ม. → ถึงโรงอาหาร
+  EN: Start walking towards Electrical Power / Construction (south) → Bear left → Turn left, then walk towards Construction → Turn right, then walk towards the Auditorium / Canteen → Turn right → You have arrived at the Canteen
+สนามฟุตบอล: เริ่มเดินไปทางอิเล็กทรอนิกส์ / IT (ทิศใต้) 95 ม. → ถึงสนามฟุตบอล
+  EN: Start walking towards Electronics / IT (south) → You have arrived at the Football Field
+Fix it Center (ศูนย์ซ่อมสร้างเพื่อชุมชน): เริ่มเดินไปทางทิศใต้ 16 ม. → ถึงFix it Center (ศูนย์ซ่อมสร้างเพื่อชุมชน)
+  EN: Start walking south → You have arrived at Fix it Center
+ธนาคารโรงเรียน: เริ่มเดินไปทางอิเล็กทรอนิกส์ / IT (ทิศใต้) 103 ม. → เลี้ยวซ้าย 9 ม. → ถึงธนาคารโรงเรียน
+  EN: Start walking towards Electronics / IT (south) → Turn left → You have arrived at the School Bank
+ร้านเพลินแฟ: เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงขวา 21 ม. → เลี้ยวซ้าย 16 ม. → ถึงร้านเพลินแฟ
+  EN: Start walking towards Electrical Power / Construction (south) → Bear right → Turn left → You have arrived at Plernfae Cafe
+อาคารกิจกรรม: เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงขวา แล้วเดินไปทางห้อง ผอ. 115 ม. → เลี้ยวขวา 57 ม. → เลี้ยวขวา 37 ม. → ถึงอาคารกิจกรรม
+  EN: Start walking towards Electrical Power / Construction (south) → Bear right, then walk towards the Director's Office → Turn right → Turn right → You have arrived at the Activity Building
+อาคาร 1 (อาคารไม้): เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงขวา แล้วเดินไปทางห้อง ผอ. 57 ม. → เลี้ยวซ้าย 11 ม. → ถึงอาคาร 1 (อาคารไม้)
+  EN: Start walking towards Electrical Power / Construction (south) → Bear right, then walk towards the Director's Office → Turn left → You have arrived at Building 1 (wooden building)
+โรงจอดรถ 1: เริ่มเดินไปทางทิศใต้ 17 ม. → เลี้ยวซ้าย แล้วเดินไปทางฝ่ายปกครอง 25 ม. → ถึงโรงจอดรถ 1
+  EN: Start walking south → Turn left, then walk towards Student Affairs → You have arrived at Parking 1
+อาคาร 10: เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงซ้าย 16 ม. → เลี้ยวซ้าย แล้วเดินไปทางช่างก่อสร้าง 46 ม. → เลี้ยวขวา 24 ม. → เลี้ยวซ้าย 9 ม. → ถึงอาคาร 10
+  EN: Start walking towards Electrical Power / Construction (south) → Bear left → Turn left, then walk towards Construction → Turn right → Turn left → You have arrived at Building 10
+อาคาร 8 · ช่างก่อสร้าง (ฝั่งขวา): เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงซ้าย 16 ม. → เลี้ยวซ้าย แล้วเดินไปทางตึก 10 56 ม. → เลี้ยวซ้าย 22 ม. → เลี้ยวซ้าย 17 ม. → ถึงอาคาร 8 · ช่างก่อสร้าง (ฝั่งขวา)
+  EN: Start walking towards Electrical Power / Construction (south) → Bear left → Turn left, then walk towards Building 10 → Turn left → Turn left → You have arrived at Building 8 · Construction (right side)
+อาคาร 9 (ช่างกลโรงงาน): เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงซ้าย 16 ม. → เลี้ยวซ้าย แล้วเดินไปทางตึก 10 56 ม. → เลี้ยวซ้าย 22 ม. → เบี่ยงขวา 5 ม. → ถึงอาคาร 9 (ช่างกลโรงงาน)
+  EN: Start walking towards Electrical Power / Construction (south) → Bear left → Turn left, then walk towards Building 10 → Turn left → Bear right → You have arrived at Building 9 (Machine Shop)
+งานทะเบียน / งานบุคคล: เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงขวา 11 ม. → เลี้ยวซ้าย แล้วเดินไปทางบุคคล / ทะเบียน 31 ม. → ถึงงานทะเบียน / งานบุคคล
+  EN: Start walking towards Electrical Power / Construction (south) → Bear right → Turn left, then walk towards Personnel / Registration → You have arrived at Registration / Personnel
+งานพัสดุ / งานอาคารสถานที่: เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงซ้าย 16 ม. → เลี้ยวซ้าย แล้วเดินไปทางช่างก่อสร้าง 46 ม. → เลี้ยวขวา แล้วเดินไปทางฝ่ายพัสดุ 131 ม. → เลี้ยวขวา 21 ม. → เลี้ยวขวา 12 ม. → เลี้ยวซ้าย 1 ม. → ถึงงานพัสดุ / งานอาคารสถานที่
+  EN: Start walking towards Electrical Power / Construction (south) → Bear left → Turn left, then walk towards Construction → Turn right, then walk towards Supplies → Turn right → Turn right → Turn left → You have arrived at Supplies / Buildings and Grounds
+งานปกครอง / ประชาสัมพันธ์: เริ่มเดินไปทางทิศใต้ 24 ม. → เลี้ยวซ้าย 10 ม. → ถึงงานปกครอง / ประชาสัมพันธ์
+  EN: Start walking south → Turn left → You have arrived at Student Affairs / Public Relations
+สำนักงานผู้อำนวยการ: เริ่มเดินไปทางไฟฟ้ากำลัง / ก่อสร้าง (ทิศใต้) 145 ม. → เบี่ยงขวา แล้วเดินไปทางห้อง ผอ. 88 ม. → เลี้ยวซ้าย 14 ม. → ถึงสำนักงานผู้อำนวยการ
+  EN: Start walking towards Electrical Power / Construction (south) → Bear right, then walk towards the Director's Office → Turn left → You have arrived at the Director's Office

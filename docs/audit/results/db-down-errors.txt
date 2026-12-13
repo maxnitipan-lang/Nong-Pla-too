@@ -1,0 +1,11 @@
+== anonymous: 16 queries, 0 answered 5xx
+admin login: HTTP 200, cookie set, SameSite=Lax
+== admin: 16 queries, 5 answered 5xx
+  admin/overview: 500 ต่อฐานข้อมูลไม่ได้ (หมดเวลา / ถูกปฏิเสธการเชื่อมต่อ) — ฐานข้อมูลอาจถูก  <-- DB detail
+  admin/news/list: 500 ต่อฐานข้อมูลไม่ได้ (หมดเวลา / ถูกปฏิเสธการเชื่อมต่อ) — ฐานข้อมูลอาจถูก  <-- DB detail
+  admin/knowledge/list: 500 ต่อฐานข้อมูลไม่ได้ (หมดเวลา / ถูกปฏิเสธการเชื่อมต่อ) — ฐานข้อมูลอาจถูก  <-- DB detail
+  admin/users/list: 500 ต่อฐานข้อมูลไม่ได้ (หมดเวลา / ถูกปฏิเสธการเชื่อมต่อ) — ฐานข้อมูลอาจถูก  <-- DB detail
+  admin/learned/list: 500 ต่อฐานข้อมูลไม่ได้ (หมดเวลา / ถูกปฏิเสธการเชื่อมต่อ) — ฐานข้อมูลอาจถูก  <-- DB detail
+auth/me as admin: admin
+logout: HTTP 200, cookies: app_session_id= Max-Age=-1 | npt_admin= Max-Age=-1 | npt_user= Max-Age=-1
+auth/me without cookie: {"ok":true,"data":null}

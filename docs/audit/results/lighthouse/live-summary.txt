@@ -1,0 +1,86 @@
+== live-app.report.json mobile /app
+ scores: {'performance': 56, 'accessibility': 100, 'best-practices': 100, 'seo': 91}
+  first-contentful-paint: 1.7 s
+  largest-contentful-paint: 4.6 s
+  total-blocking-time: 1,390 ms
+  cumulative-layout-shift: 0
+  speed-index: 3.4 s
+  interactive: 4.6 s
+  server-response-time: Root document took 60 ms
+  total-byte-weight: Total size was 472 KiB
+  dom-size: 208 elements
+  LCP element: <img class="platoo-main-image" src="/mascots/greeting.webp" alt="น้องปลาทูยกมือไหว้ทักทาย">
+   x largest-contentful-paint | Largest Contentful Paint | 4.6 s
+   x total-blocking-time | Total Blocking Time | 1,390 ms
+   x max-potential-fid | Max Potential First Input Delay | 1,660 ms
+   x interactive | Time to Interactive | 4.6 s
+   x mainthread-work-breakdown | Minimize main-thread work | 3.6 s
+   x largest-contentful-paint-element | Largest Contentful Paint element | 4,640 ms
+   x unsized-images | Image elements do not have explicit `width` and `height` | 
+   x prioritize-lcp-image | Preload Largest Contentful Paint image | 
+   x label-content-name-mismatch | Elements with visible text labels do not have matching accessible name | 
+   x uses-long-cache-ttl | Serve static assets with an efficient cache policy | 19 resources found
+   x render-blocking-resources | Eliminate render-blocking resources | Est savings of 360 ms
+   x unminified-css | Minify CSS | Est savings of 4 KiB
+   x unminified-javascript | Minify JavaScript | Est savings of 19 KiB
+   x uses-responsive-images | Properly size images | Est savings of 191 KiB
+   x meta-description | Document does not have a meta description | 
+   x cache-insight | Use efficient cache lifetimes | Est savings of 95 KiB
+   x forced-reflow-insight | Forced reflow | 
+   x image-delivery-insight | Improve image delivery | Est savings of 172 KiB
+   x lcp-discovery-insight | LCP request discovery | 
+   x network-dependency-tree-insight | Network dependency tree | 
+   x render-blocking-insight | Render blocking requests | Est savings of 510 ms
+   net 44 KB Script /vendor/leaflet/leaflet.js
+   net 40 KB Image /mascots/greeting.webp
+   net 29 KB Image /mascots/jump.webp
+   net 28 KB Image /mascots/globe.webp
+   net 26 KB Script /js/app.js
+   net 25 KB Image /mascots/map.webp
+   net 24 KB Image /mascots/point.webp
+   net 23 KB Image /mascots/search.webp
+   net 16 KB Stylesheet /css/app.css
+   net 13 KB Stylesheet /css/platoo-ui.css
+   net 13 KB Font https://fonts.gstatic.com/s/ibmplexsansthai/v11/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqE
+   net 13 KB Font https://fonts.gstatic.com/s/ibmplexsansthai/v11/m8JPje1VVIzcq1HzJq2AEdo2Tj_qvLqM
+== live-kiosk.report.json desktop /
+ scores: {'performance': 83, 'accessibility': 100, 'best-practices': 100, 'seo': 91}
+  first-contentful-paint: 0.4 s
+  largest-contentful-paint: 0.9 s
+  total-blocking-time: 350 ms
+  cumulative-layout-shift: 0.002
+  speed-index: 1.3 s
+  interactive: 1.0 s
+  server-response-time: Root document took 60 ms
+  total-byte-weight: Total size was 672 KiB
+  dom-size: 568 elements
+  LCP element: <img id="pose" src="/mascots/greeting.webp" alt="น้องปลาทู แตะหรือพิมพ์ถามได้เลย">
+   x speed-index | Speed Index | 1.3 s
+   x total-blocking-time | Total Blocking Time | 350 ms
+   x max-potential-fid | Max Potential First Input Delay | 450 ms
+   x prioritize-lcp-image | Preload Largest Contentful Paint image | 
+   x label-content-name-mismatch | Elements with visible text labels do not have matching accessible name | 
+   x uses-long-cache-ttl | Serve static assets with an efficient cache policy | 19 resources found
+   x offscreen-images | Defer offscreen images | Est savings of 23 KiB
+   x unminified-css | Minify CSS | Est savings of 7 KiB
+   x unminified-javascript | Minify JavaScript | Est savings of 23 KiB
+   x unused-css-rules | Reduce unused CSS | Est savings of 12 KiB
+   x meta-description | Document does not have a meta description | 
+   x cache-insight | Use efficient cache lifetimes | Est savings of 144 KiB
+   x forced-reflow-insight | Forced reflow | 
+   x image-delivery-insight | Improve image delivery | Est savings of 127 KiB
+   x lcp-discovery-insight | LCP request discovery | 
+   x network-dependency-tree-insight | Network dependency tree | 
+   x render-blocking-insight | Render blocking requests | 
+   net 49 KB Other /icons/icon-192.png
+   net 44 KB Script /vendor/leaflet/leaflet.js
+   net 40 KB Image /mascots/greeting.webp
+   net 29 KB Image /mascots/jump.webp
+   net 28 KB Image /mascots/globe.webp
+   net 26 KB Script /js/app.js
+   net 25 KB Image /mascots/map.webp
+   net 24 KB Image /mascots/point.webp
+   net 23 KB Image /mascots/search.webp
+   net 19 KB Font /vendor/plex/ibm-plex-sans-thai-latin-600-norma
+   net 18 KB Font /vendor/plex/ibm-plex-sans-thai-latin-500-norma
+   net 18 KB Font /vendor/plex/ibm-plex-sans-thai-latin-700-norma

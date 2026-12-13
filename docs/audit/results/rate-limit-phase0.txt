@@ -1,0 +1,3 @@
+http://localhost:3100 forged first entry + proxy-appended real IP 203.0.113.46: {"200":60,"429":10}
+http://localhost:3100 body 1 MB: HTTP 400 in 16 ms — {"ok":false,"error":{"code":"BAD_REQUEST","message":"Too big: expected string to have <=4000 characters"}}
+http://localhost:3100 body 10 MB: HTTP 400 in 110 ms — {"ok":false,"error":{"code":"BAD_REQUEST","message":"Too big: expected string to have <=4000 characters"}}

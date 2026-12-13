@@ -1,0 +1,7 @@
+checked 2026-12-13T09:46Z (Thai = UTC+7)
+health 200 in 0.347180s
+health 200 in 0.171598s
+health 200 in 0.289388s
+
+(The page body was not printed: the check script used a /tmp path Node on Windows cannot read. Status and time above are from curl.)
+Keep-awake workflow runs could not be listed: GitHub API refused an unauthenticated request (rate limit), so whether the 10-minute ping ran today is NOT confirmed. The site answered in under 0.4 s at 16:46 Thai time, so it was awake then.

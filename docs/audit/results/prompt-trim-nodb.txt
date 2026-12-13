@@ -1,0 +1,9 @@
+mode=nodb · est. tokens of the system prompt (spoken, kiosk)
+topic        trim off   trim on   saved
+สาขา           11346      6134     46%
+สถานที่        13693      9474     31%
+รับสมัคร       11346      7511     34%
+ข่าว           11346      4329     62%
+ทั่วไป         11346      3810     66%
+คุยเล่น        11346      3810     66%
+ต่อเนื่อง      11346      6134     46%

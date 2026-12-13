@@ -1,0 +1,21 @@
+Local checks after phase 4 (dev server, no DB), 13 Dec 2569
+/robots.txt  200 text/plain; charset=utf-8 | X-Robots-Tag:  | CSP-RO: 1
+/sitemap.xml 200 application/xml; charset=utf-8 | X-Robots-Tag:  | CSP-RO: 1
+/app         200 text/html; charset=UTF-8 | X-Robots-Tag:  | CSP-RO: 1
+/            200 text/html; charset=UTF-8 | X-Robots-Tag:  | CSP-RO: 1
+/admin       200 text/html; charset=UTF-8 | X-Robots-Tag: noindex, nofollow | CSP-RO: 1
+/api/health  200 application/json; charset=utf-8 | X-Robots-Tag: noindex, nofollow | CSP-RO: 1
+--- robots.txt
+User-agent: *
+Disallow: /api/
+Allow: /
+
+Sitemap: https://nong-pla-too.onrender.com/sitemap.xml
+--- sitemap.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://nong-pla-too.onrender.com/app</loc></url>
+</urlset>
+--- HSTS on http://localhost (expected none): 0
+--- CSP report endpoint: 204 (a browser report earlier: logged as "[csp] connect-src https://example.com on /app")
+--- chat: {"ok":true,"data":{"reply":"ห้องสมุด อยู่ที่ **อาคาร 3 (สามัญสัม

@@ -1,0 +1,12 @@
+## run 1 (spoiled: an open live tab in the audit browser pinged every 10 min)
+cold health: 200 connect=0.069427s firstbyte=0.228488s total=0.228672s
+warm health right after: firstbyte=0.124393s
+Sun Dec 13 08:12:36 UTC 2026
+
+[exited with code 0]
+## run 2
+start 2026-12-13T08:13:31Z wait=1080s url=https://nong-pla-too.onrender.com
+first request: HTTP 200 connect=0.387708s firstbyte=0.696165s total=0.696353s
+second request: firstbyte=0.195543s
+end 2026-12-13T08:31:32Z
+A first byte above ~10 s means the server was asleep; under ~1 s means something kept it awake.

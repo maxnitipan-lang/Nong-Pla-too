@@ -1,0 +1,36 @@
+// Kiosk flows a visitor would tap: map from the home card, search, place, route, 2D,
+// admission (services → สมัครเรียน), a department card, idle → tap-to-start screen.
+const [base, out, ppPath] = process.argv.slice(2);
+const puppeteer = (await import(new URL(`file:///${ppPath.replace(/\\/g, "/")}/lib/esm/puppeteer/puppeteer-core.js`).href)).default;
+const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new" });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const p = await browser.newPage();
+await p.setViewport({ width: 1180, height: 820 });
+const errors = [];
+p.on("pageerror", (e) => errors.push(e.message));
+const shot = async (n) => { await p.screenshot({ path: `${out}/${n}.webp`, type: "webp", quality: 70 }); console.log("saved", n); };
+const k = (js) => p.evaluate(`(() => { const r = [...document.querySelectorAll('*')].find(e => e.shadowRoot)?.shadowRoot; ${js} })()`);
+for (const d of ["dialog"]) void d;
+await p.goto(`${base}/?idle=20`, { waitUntil: "networkidle2" }); await wait(1200);
+await k(`r.querySelector('#attract:not([hidden])')?.click()`); await wait(600);
+await k(`r.querySelector('#home [data-view="map"]').click()`); await wait(4000); await shot("kiosk-ipad-land-04-map");
+console.log("map buttons:", await k(`return [...r.querySelectorAll('#map button')].filter(b => b.offsetParent).map(b => (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 24)).join(' | ')`));
+await k(`const s = r.querySelector('#search'); s.focus(); s.value = 'ห้องสมุด'; s.dispatchEvent(new Event('input', {bubbles:true}));`); await wait(900); await shot("kiosk-ipad-land-05-map-search");
+console.log("results:", await k(`return r.querySelector('#results')?.innerText.slice(0, 200)`));
+await k(`r.querySelector('#results button')?.click()`); await wait(3000); await shot("kiosk-ipad-land-06-map-place");
+console.log("place buttons:", await k(`return [...r.querySelectorAll('button')].filter(b => b.offsetParent && /ทาง|ไป/.test(b.textContent)).map(b => b.textContent.trim().slice(0, 30)).join(' | ')`));
+await k(`[...r.querySelectorAll('button')].find(b => b.offsetParent && b.textContent.trim() === 'ดูเส้นทาง')?.click()`); await wait(3500); await shot("kiosk-ipad-land-07-map-route");
+console.log("route panel:", await k(`return [...r.querySelectorAll('.steps li, .step-hint')].map(e => e.textContent.trim().slice(0, 60)).join(' / ')`));
+await k(`r.querySelector('.steps button')?.click()`); await wait(2500); await shot("kiosk-ipad-land-07b-route-step");
+await k(`r.querySelector('[data-mode="2"]')?.click()`); await wait(3000); await shot("kiosk-ipad-land-08-map-2d");
+await k(`r.querySelector('nav [data-view="services"]').click()`); await wait(800); await shot("kiosk-ipad-land-04-services");
+await k(`r.querySelector('.servicesList button').click()`); await wait(2500); await shot("kiosk-ipad-land-10-admission");
+await k(`r.querySelector('nav [data-view="departments"]').click()`); await wait(1000);
+console.log("dept card buttons:", await k(`return [...r.querySelectorAll('#departments button, [id*=dep] button')].slice(0, 6).map(b => b.textContent.trim().slice(0, 20)).join(' | ')`));
+await k(`[...r.querySelectorAll('section:not([hidden]) article, section:not([hidden]) [role=button], section:not([hidden]) button')].find(e => e.offsetParent && /ดูข้อมูล/.test(e.textContent) && e.textContent.length < 400)?.click()`); await wait(1500); await shot("kiosk-ipad-land-09-department-detail");
+await k(`r.querySelector('dialog[open] [data-close], dialog[open] button')?.click()`); await wait(400);
+await p.goto(`${base}/?idle=5`, { waitUntil: "networkidle2" }); await wait(1000);
+await k(`r.querySelector('#attract:not([hidden])')?.click()`); await p.mouse.click(600, 400); await wait(14000); await shot("kiosk-ipad-land-11-idle");
+console.log("attract visible after idle:", await k(`return !r.querySelector('#attract').hidden`));
+console.log("errors:", errors.join(" / ") || "none");
+await browser.close();

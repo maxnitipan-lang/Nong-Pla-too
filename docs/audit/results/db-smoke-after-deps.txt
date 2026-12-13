@@ -1,0 +1,8 @@
+Read-only DB check after dependency update (drizzle-orm 0.45.4, mysql2 3.26.6), 13 Dec 2569
+buildings: 27
+news: 16
+settings keys: 6
+approved answers read: 0
+writes refused by the read-only guard: 1 (CREATE TABLE IF NOT EXISTS `chat_learned` (`id` varchar(40) )
+time: 657 ms
+note: approved answers = 0 because the read-only guard refuses chat_learned's CREATE TABLE IF NOT EXISTS (expected in this test, not a failure)

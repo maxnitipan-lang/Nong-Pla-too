@@ -1,0 +1,8 @@
+Lighthouse mobile /app on localhost:3100 (no compression, simulated slow 4G), 3 runs each, same machine, 13 Dec 2569
+before = commit 9488cc2 web files; after = phase 4 web files
+before 1: perf 55 seo 92 FCP 3.7 s LCP 8.3 s TBT 450 ms CLS 0
+before 2: perf 60 seo 92 FCP 3.7 s LCP 8.2 s TBT 320 ms CLS 0
+before 3: perf 60 seo 92 FCP 3.7 s LCP 8.3 s TBT 310 ms CLS 0
+after 1: perf 72 seo 100 FCP 4.0 s LCP 4.7 s TBT 140 ms CLS 0.001
+after 2: perf 67 seo 100 FCP 4.3 s LCP 5.6 s TBT 150 ms CLS 0.002
+after 3: perf 71 seo 100 FCP 3.3 s LCP 5.3 s TBT 150 ms CLS 0.002

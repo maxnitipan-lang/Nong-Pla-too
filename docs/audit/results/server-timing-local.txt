@@ -1,0 +1,13 @@
+HTTP/1.1 200 OK
+Server-Timing: db;dur=0.1, cache;dur=0.4, learned;dur=0.0, faq;dur=20.2, total;dur=26.3
+{"ok":true,"data":{"reply":"สวัสดีครับ ยินดีต้อนรับสู่วิทยา�
+HTTP/1.1 200 OK
+Server-Timing: db;dur=0.0, cache;dur=0.0, learned;dur=0.0, faq;dur=25.9, total;dur=28.1
+{"ok":true,"data":{"reply":"อีเมลของวิทยาลัยคือ samutsongkhram.sstc@gmail.com ค�
+HTTP/1.1 200 OK
+Server-Timing: db;dur=0.0, cache;dur=0.0, learned;dur=0.0, faq;dur=24.3, total;dur=25.1
+{"ok":true,"data":{"reply":"ห้องสมุด อยู่ที่ **อาคาร 3 (สามัญสัม
+[chat] log lines (Render-style, no question text):
+[chat] faq db=0 cache=0 learned=0 faq=20 total=26
+[chat] faq db=0 cache=0 learned=0 faq=26 total=28
+[chat] faq db=0 cache=0 learned=0 faq=24 total=25

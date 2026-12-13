@@ -1,0 +1,9 @@
+mode=readonly-db · est. tokens of the system prompt (spoken, kiosk)
+topic        trim off   trim on   saved
+สาขา           11691      6134     48%
+สถานที่        14038      9474     33%
+รับสมัคร       11691      7511     36%
+ข่าว           11691      4674     60%
+ทั่วไป         11691      3810     67%
+คุยเล่น        11691      3810     67%
+ต่อเนื่อง      11691      6134     48%

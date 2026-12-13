@@ -1,0 +1,4 @@
+clips by voice: [{"voice":"gemini:gemini-3.8-flash-tts:Aoede","n":62,"avgKB":"664","newest":"2026-12-09 06:58:35"},{"voice":"gemini:gemini-3.8-flash-tts:Leda","n":202,"avgKB":"649","newest":"2026-12-13 07:40:59"},{"voice":"gemini:gemini-3.8-flash-lite-tts:Leda","n":58,"avgKB":"625","newest":"2026-12-10 10:00:23"}]
+read most-used clip: 636 ms, 343 KB base64
+read most-used clip: 63 ms, 343 KB base64
+read most-used clip: 59 ms, 343 KB base64

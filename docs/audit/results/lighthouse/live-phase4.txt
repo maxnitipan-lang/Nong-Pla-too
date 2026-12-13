@@ -1,0 +1,20 @@
+Lighthouse on the live site, 13 Dec 2569
+before (9488cc2):
+  /app mobile: perf 75 seo 91 a11y 100 bp 100 FCP 2.1 s LCP 4.8 s TBT 230 ms CLS 0
+  / desktop:   perf 79 seo 91 a11y 100 bp 100 FCP 0.4 s LCP 0.9 s TBT 400 ms CLS 0.003
+after (15764b6):
+  /app mobile run 1: perf 70 seo 100 a11y 100 bp 100 FCP 1.6 s LCP 1.8 s TBT 1,940 ms CLS 0.002
+  /app mobile run 2: perf 70 seo 100 a11y 100 bp 100 FCP 1.6 s LCP 2.0 s TBT 1,870 ms CLS 0
+  /app mobile run 3: perf 75 seo 100 a11y 100 bp 100 FCP 1.5 s LCP 1.8 s TBT 1,240 ms CLS 0
+  / desktop:   perf 86 seo 66 a11y 100 bp 100 FCP 0.4 s LCP 0.9 s TBT 300 ms CLS 0.003
+
+Why TBT is higher in these runs (checked 13 Dec 2569):
+- Script Evaluation before 198 ms, after 193 ms (our JavaScript did not grow).
+- The extra time is one "Unattributable" long task (2,354 ms in run 1). A saved trace of another
+  run (TBT 920 ms) shows long RunTask events with no script, style or layout inside: browser
+  work (paint/raster/animation frames), not page scripts.
+- TBT on the live site varies a lot between runs: the first audit (before phase 0) measured
+  1,390 ms with the same kind of "Unattributable" task; the single "before" run here measured 230 ms.
+- Locally (3 runs each, same machine) TBT went 310-450 -> 140-150 ms.
+Not confirmed which paint work causes it; a guess to test: drop-shadow filters on the animated
+mascot pictures (and the new loading-screen picture) under 4x CPU slowdown.

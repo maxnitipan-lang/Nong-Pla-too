@@ -1,0 +1,94 @@
+== C:/Users/nitip/AppData/Local/Temp/claude/9db742f75f648855/c46e3fdc-b8e1-46db-b9e0-d622211921e6/scratchpad/lh/local-app.report.json mobile http://localhost:3302/app
+ scores: {'performance': 61, 'accessibility': 100, 'best-practices': 100, 'seo': 91}
+  first-contentful-paint: 3.5 s
+  largest-contentful-paint: 8.1 s
+  total-blocking-time: 290 ms
+  cumulative-layout-shift: 0
+  speed-index: 3.7 s
+  interactive: 8.1 s
+  server-response-time: Root document took 0 ms
+  total-byte-weight: Total size was 1,105 KiB
+  dom-size: 208 elements
+  LCP element: <img class="platoo-main-image" src="/mascots/greeting.webp" alt="น้องปลาทูยกมือไหว้ทักทาย">
+   x first-contentful-paint | First Contentful Paint | 3.5 s
+   x largest-contentful-paint | Largest Contentful Paint | 8.1 s
+   x speed-index | Speed Index | 3.7 s
+   x total-blocking-time | Total Blocking Time | 290 ms
+   x max-potential-fid | Max Potential First Input Delay | 340 ms
+   x interactive | Time to Interactive | 8.1 s
+   x mainthread-work-breakdown | Minimize main-thread work | 2.9 s
+   x largest-contentful-paint-element | Largest Contentful Paint element | 8,060 ms
+   x unsized-images | Image elements do not have explicit `width` and `height` | 
+   x prioritize-lcp-image | Preload Largest Contentful Paint image | Est savings of 3,330 ms
+   x label-content-name-mismatch | Elements with visible text labels do not have matching accessible name | 
+   x uses-long-cache-ttl | Serve static assets with an efficient cache policy | 11 resources found
+   x render-blocking-resources | Eliminate render-blocking resources | Est savings of 2,310 ms
+   x unminified-css | Minify CSS | Est savings of 31 KiB
+   x unminified-javascript | Minify JavaScript | Est savings of 96 KiB
+   x unused-css-rules | Reduce unused CSS | Est savings of 142 KiB
+   x unused-javascript | Reduce unused JavaScript | Est savings of 195 KiB
+   x uses-text-compression | Enable text compression | Est savings of 579 KiB
+   x uses-responsive-images | Properly size images | Est savings of 191 KiB
+   x meta-description | Document does not have a meta description | 
+   x cache-insight | Use efficient cache lifetimes | Est savings of 146 KiB
+   x forced-reflow-insight | Forced reflow | 
+   x image-delivery-insight | Improve image delivery | Est savings of 172 KiB
+   x lcp-discovery-insight | LCP request discovery | 
+   x network-dependency-tree-insight | Network dependency tree | 
+   x render-blocking-insight | Render blocking requests | Est savings of 2,310 ms
+   net 145 KB Script /vendor/leaflet/leaflet.js
+   net 87 KB Script /js/app.js
+   net 76 KB Stylesheet /css/app.css
+   net 65 KB Stylesheet /css/platoo-ui.css
+   net 49 KB Other /icons/icon-192.png
+   net 40 KB Image /mascots/greeting.webp
+   net 38 KB Script /js/chat.js
+   net 32 KB Script /shared/departmentQuiz.js
+   net 31 KB Script /js/voice.js
+   net 29 KB Image /mascots/jump.webp
+   net 29 KB Script /shared/campus.js
+   net 28 KB Fetch /api/campus/buildings
+== C:/Users/nitip/AppData/Local/Temp/claude/9db742f75f648855/c46e3fdc-b8e1-46db-b9e0-d622211921e6/scratchpad/lh/local-kiosk.report.json desktop http://localhost:3302/
+ scores: {'performance': 90, 'accessibility': 100, 'best-practices': 100, 'seo': 91}
+  first-contentful-paint: 0.7 s
+  largest-contentful-paint: 1.9 s
+  total-blocking-time: 10 ms
+  cumulative-layout-shift: 0.005
+  speed-index: 1.2 s
+  interactive: 1.9 s
+  server-response-time: Root document took 0 ms
+  total-byte-weight: Total size was 1,444 KiB
+  dom-size: 568 elements
+  LCP element: <img id="pose" src="/mascots/greeting.webp" alt="น้องปลาทู แตะหรือพิมพ์ถามได้เลย">
+   x largest-contentful-paint | Largest Contentful Paint | 1.9 s
+   x largest-contentful-paint-element | Largest Contentful Paint element | 1,940 ms
+   x prioritize-lcp-image | Preload Largest Contentful Paint image | Est savings of 740 ms
+   x label-content-name-mismatch | Elements with visible text labels do not have matching accessible name | 
+   x uses-long-cache-ttl | Serve static assets with an efficient cache policy | 19 resources found
+   x offscreen-images | Defer offscreen images | Est savings of 23 KiB
+   x render-blocking-resources | Eliminate render-blocking resources | Est savings of 410 ms
+   x unminified-css | Minify CSS | Est savings of 48 KiB
+   x unminified-javascript | Minify JavaScript | Est savings of 119 KiB
+   x unused-css-rules | Reduce unused CSS | Est savings of 236 KiB
+   x unused-javascript | Reduce unused JavaScript | Est savings of 195 KiB
+   x uses-text-compression | Enable text compression | Est savings of 762 KiB
+   x meta-description | Document does not have a meta description | 
+   x cache-insight | Use efficient cache lifetimes | Est savings of 196 KiB
+   x document-latency-insight | Document request latency | Est savings of 2 KiB
+   x forced-reflow-insight | Forced reflow | 
+   x image-delivery-insight | Improve image delivery | Est savings of 58 KiB
+   x lcp-discovery-insight | LCP request discovery | 
+   x network-dependency-tree-insight | Network dependency tree | 
+   x render-blocking-insight | Render blocking requests | Est savings of 410 ms
+   net 145 KB Script /vendor/leaflet/leaflet.js
+   net 87 KB Script /js/app.js
+   net 76 KB Stylesheet /css/app.css
+   net 66 KB Stylesheet /css/kiosk-v2.css
+   net 65 KB Stylesheet /css/platoo-ui.css
+   net 49 KB Other /icons/icon-192.png
+   net 44 KB Script /js/kiosk/language.js
+   net 40 KB Image /mascots/greeting.webp
+   net 38 KB Script /js/chat.js
+   net 36 KB Script /js/kiosk/template.js
+   net 32 KB Script /shared/departmentQuiz.js
+   net 31 KB Script /js/voice.js

@@ -1,0 +1,30 @@
+== 2026-12-13T08:31:53Z https://nong-pla-too.onrender.com
+== response headers of /app
+HTTP/1.1 200 OK
+Cache-Control: no-cache
+permissions-policy: microphone=(self), geolocation=(self), camera=()
+referrer-policy: strict-origin-when-cross-origin
+Server: cloudflare
+vary: Accept-Encoding
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+x-render-origin-server: Render
+cf-cache-status: DYNAMIC
+CF-RAY: a6939d89c8a94b22-BKK
+== compression offered? (Accept-Encoding: gzip, br)
+/app: HTTP 200 downloaded=830B encoding=br cache=no-cache ttfb=0.232235s
+/css/app.css: HTTP 200 downloaded=16536B encoding=br cache=public, max-age=0 ttfb=0.384986s
+/js/app.js: HTTP 200 downloaded=26604B encoding=br cache=public, max-age=0 ttfb=0.176872s
+/vendor/leaflet/leaflet.js: HTTP 200 downloaded=44404B encoding=br cache=public, max-age=86400 ttfb=0.172691s
+/mascots/greeting.webp: HTTP 200 downloaded=40932B encoding= cache=public, max-age=86400 ttfb=0.115352s
+== robots / sitemap / admin
+/robots.txt: HTTP 404 type=application/json; charset=utf-8
+/sitemap.xml: HTTP 404 type=application/json; charset=utf-8
+/admin: HTTP 200 type=text/html; charset=UTF-8
+{"ok":false,"error":{"code":"NOT_FOUND","message":"ไม่พบ"}}== warm API timings (3 each)
+health ttfb=0.181132s
+health ttfb=0.194385s
+health ttfb=0.285808s
+buildings ttfb=0.434335s size=28885B
+buildings ttfb=0.226778s size=28885B
+buildings ttfb=0.238572s size=28885B

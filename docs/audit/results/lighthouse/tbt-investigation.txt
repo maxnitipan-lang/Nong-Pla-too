@@ -1,0 +1,38 @@
+TBT investigation, 13 Dec 2569 (Lighthouse 12.8.2, mobile /app)
+
+1. Live site, simulated throttling (default): TBT varies run to run
+base-1           TBT 1,200 ms LCP 1.8 s longest [('Unattributable', 1615), ('chat.js', 263)]
+base-2           TBT   630 ms LCP 1.8 s longest [('Unattributable', 1013), ('chat.js', 280)]
+base-3           TBT 1,490 ms LCP 1.9 s longest [('Unattributable', 1676), ('chat.js', 368)]
+   blocking files to find the cause (no change => not the cause):
+no-webp          TBT   980 ms LCP 1.6 s longest [('Unattributable', 1312), ('chat.js', 333)]
+no-webp2         TBT 1,160 ms LCP 1.6 s longest [('Unattributable', 1473), ('chat.js', 332)]
+no-fonts         TBT 1,330 ms LCP 1.8 s longest [('Unattributable', 1570), ('chat.js', 389)]
+no-three         TBT 2,030 ms LCP 2.1 s longest [('Unattributable', 2532), ('chat.js', 352)]
+no-api           TBT 1,040 ms LCP 1.8 s longest [('Unattributable', 1169), ('chat.js', 366)]
+no-leaflet       TBT 1,580 ms LCP 1.6 s longest [('Unattributable', 1686), ('chat.js', 334)]
+   prefers-reduced-motion (fewer animations) lowers it somewhat:
+reduced-1        TBT   750 ms LCP 2.1 s longest [('Unattributable', 1056), ('chat.js', 350)]
+reduced-2        TBT   450 ms LCP 1.8 s longest [('Unattributable', 777), ('chat.js', 310)]
+   Trace: the "Unattributable" long task is the renderer waiting on the GPU process (CrGpuMain GPUTask 565 ms in the same window).
+   Headless Chrome draws with a software GPU; the page has backdrop-filter blur and many CSS animations.
+2. Real browser with a hardware GPU (Claude browser pane, phone size, live site, 3 loads): long tasks 0, blocking 0 ms.
+3. Local, real (devtools) throttling, 4x slower CPU:
+before-1         TBT 1,050 ms LCP 10.2 s longest [('chat.js', 942), ('app', 148)]
+before-2         TBT   740 ms LCP 10.1 s longest [('chat.js', 724), ('app', 150)]
+after-1          TBT 1,310 ms LCP 3.4 s longest [('chat.js', 1074), ('app', 129)]
+after-2          TBT   980 ms LCP 3.3 s longest [('chat.js', 935), ('app', 108)]
+   Trace: in the chat.js task, two Layouts of 485 + 411 ms; the 411 ms one is forced by chat.js update() reading
+   box.scrollHeight (scroll to newest message) while the chat is still closed at start-up.
+4. Fix (chat.js scrolls only when open, and on opening):
+fix-devtools-1   TBT   650 ms LCP 3.4 s longest [('chat.js', 564), ('app', 124)]
+fix-devtools-2   TBT   880 ms LCP 3.3 s longest [('chat.js', 761), ('app', 124)]
+fix-sim-1        TBT   140 ms LCP 5.3 s longest [('Unattributable', 407), ('chat.js', 312)]
+fix-sim-2        TBT   270 ms LCP 8.2 s longest [('chat.js', 297), ('Unattributable', 255)]
+fix-sim-3        TBT   170 ms LCP 6.2 s longest [('chat.js', 351), ('Unattributable', 265)]
+   Left: one normal first layout (~444 ms at 4x slower CPU), no script forcing it.
+
+After chat.js fix (d249278), live site, Lighthouse mobile /app, simulated throttling:
+  run 1: perf 97 seo 100 FCP 1.4 s LCP 1.7 s TBT 120 ms | longest [('chat.js', 298), ('Unattributable', 68)]
+  run 2: perf 83 seo 100 FCP 1.3 s LCP 1.6 s TBT 630 ms | longest [('Unattributable', 836), ('chat.js', 288)]
+  run 3: perf 90 seo 100 FCP 1.3 s LCP 1.7 s TBT 400 ms | longest [('Unattributable', 698), ('chat.js', 286)]

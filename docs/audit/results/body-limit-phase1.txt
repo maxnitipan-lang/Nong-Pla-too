@@ -1,0 +1,5 @@
+Body limit check (local, ce639fd+uncommitted 1.6), 2026-12-13
+POST /api/chat/ask chatok (61 bytes): 200 in 0.281373s
+POST /api/chat/ask chat2mb (2100043 bytes): 413 in 0.240796s
+{"ok":false,"error":{"code":"FORBIDDEN","message":"You do not have required permission (10002)"}}  -> 403 in 0.217912s
+ (admin upload, 2 MB, not logged in: must be refused by login, not by size)
