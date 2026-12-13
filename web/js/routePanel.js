@@ -112,6 +112,12 @@ export function routePanelHtml(nav) {
     </div>
     ${busy || message ? raw(html`<p class="route-message ${status === "error" ? "error" : ""}">${busy ? raw(icon("spinner", "spin")) : ""} ${messageText(nav, message) ?? ""}</p>`) : ""}
     ${status === "error" && targetId ? raw(html`<div class="route-error-actions"><button type="button" class="route-retry" data-action="nav-retry">${raw(icon("navigate"))} ${t("ลองอีกครั้ง", "Try again")}</button>${!kiosk ? raw(html`<button type="button" class="route-retry alt" data-action="nav-from-gate">${raw(icon("route"))} ${t("ดูเส้นทางจากประตูวิทยาลัย", "Route from the college gate")}</button>`) : ""}</div>`) : ""}
+    ${status === "error" && !kiosk && /ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง/.test(message ?? "")
+      ? raw(html`<details class="location-help"><summary>${t("วิธีเปิดตำแหน่ง", "How to allow location")}</summary><ul>
+          <li>${t("iPhone (Safari): แตะ aA ที่ช่องที่อยู่เว็บ › การตั้งค่าเว็บไซต์ › ตำแหน่ง › อนุญาต", "iPhone (Safari): tap aA in the address bar › Website Settings › Location › Allow")}</li>
+          <li>${t("Android (Chrome): แตะไอคอนหน้าที่อยู่เว็บ › สิทธิ์ › ตำแหน่ง › อนุญาต", "Android (Chrome): tap the icon before the address › Permissions › Location › Allow")}</li>
+          <li>${t("แล้วกด \"ลองอีกครั้ง\"", "Then tap \"Try again\"")}</li></ul></details>`)
+      : ""}
     ${route?.offCampus && !busy
       ? raw(html`<p class="route-offcampus">${t(
           `คุณอยู่นอกวิทยาลัย — เดินมาที่${gate}ก่อน (~${formatDistance(approachDistance)}, เส้นประบนแผนที่) แล้วเส้นทางในวิทยาลัยจะเริ่มนำทางให้อัตโนมัติ`,

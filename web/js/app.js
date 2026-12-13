@@ -540,10 +540,12 @@ function updateMap() {
   $$filters().forEach((btn) => btn.classList.toggle("active", btn.dataset.filter === state.filter));
 
   const note = $("#location-note");
-  note.className = state.gpsError ? "gps-error" : "";
+  // With a route card open, the card says what went wrong (once) and offers the route from the gate.
+  const gpsError = s.targetId ? null : state.gpsError;
+  note.className = gpsError ? "gps-error" : "";
   note.textContent = KIOSK
     ? state.kiosk ? `เริ่มจาก: ${state.kiosk.name}` : ""
-    : state.gpsError ?? (state.gpsOn ? (here() ? "พบตำแหน่งของคุณแล้ว" : "กำลังค้นหาตำแหน่ง...") : "");
+    : gpsError ?? (state.gpsOn && !s.targetId ? (here() ? "พบตำแหน่งของคุณแล้ว" : "กำลังค้นหาตำแหน่ง...") : "");
 
   map.setBuildings(places().map((p) => p.building));
   map.setSelected(state.selectedId);

@@ -982,3 +982,8 @@
 }
 .platoo-ui .pq-option { text-wrap: pretty; }
 .platoo-ui .dept-quiz h2 { text-wrap: balance; }
+
+/* Route card: how to allow location again (shown when the phone refused it). */
+.platoo-ui .location-help { margin-top: 8px; font-size: 14px; color: var(--muted, #4b5d70); }
+.platoo-ui .location-help summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: #0a6484; cursor: pointer; }
+.platoo-ui .location-help ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; line-height: 1.5; }
