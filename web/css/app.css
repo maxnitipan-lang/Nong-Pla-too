@@ -987,3 +987,42 @@
 .platoo-ui .location-help { margin-top: 8px; font-size: 14px; color: var(--muted, #4b5d70); }
 .platoo-ui .location-help summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: #0a6484; cursor: pointer; }
 .platoo-ui .location-help ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; line-height: 1.5; }
+
+/* Tablets (641–1023 px) used 11 px labels and 9 px chat dates (C16, U-M7). Same floor as phones:
+   sentences at least 13 px, short labels at least 12 px. The compass "N" and the OpenStreetMap
+   credit on the map stay small on purpose. */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .platoo-ui.platoo-ui :is(
+    .kiosk-card-copy > small,
+    .kiosk-greeting > span,
+    .floating-ai-copy > small,
+    .map-page-heading > div > p,
+    #location-note,
+    #panel-sub,
+    .place-item small,
+    .map-guide small
+  ) { font-size: 13px; line-height: 1.45; }
+  .platoo-ui.platoo-ui :is(
+    .kiosk-assistant .assistant-label,
+    .kiosk-stats > div > span,
+    .kiosk-menu-heading > span,
+    .map-kicker,
+    .locate-button > span,
+    .place-list > p,
+    .leaflet-pin > small,
+    .leaflet-pin em,
+    .map-guide strong,
+    .page-title > div > span,
+    .dept-levels > span,
+    .dept-link
+  ) { font-size: 12px; letter-spacing: 0; }
+  .platoo-chat .chat-date,
+  .platoo-chat .assistant-header small,
+  .platoo-chat .assistant-header small span,
+  .platoo-chat .voice-stop { font-size: 12px; }
+}
+/* Phones: the location message is a sentence; the number on a map pin is a short label. */
+@media (max-width: 640px) {
+  .platoo-ui.platoo-ui #location-note { font-size: 13px; }
+  .platoo-ui.platoo-ui .leaflet-pin em { font-size: 12px; }
+}
