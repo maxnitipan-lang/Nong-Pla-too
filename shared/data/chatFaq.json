@@ -231,11 +231,24 @@
       "questions": [
         "ติดต่อวิทยาลัยยังไง",
         "ช่องทางติดต่อ",
-        "อีเมลวิทยาลัย",
-        "ขออีเมล",
         "ติดต่อเจ้าหน้าที่"
       ],
       "answer": "ติดต่อวิทยาลัยได้หลายช่องทางครับ\n- โทร {phone}\n- อีเมล {email}\n- เว็บไซต์ www.sstc.ac.th\n- หรือมาติดต่อด้วยตัวเองที่งานทะเบียนในเวลาทำการ 08:00–16:30 น."
+    },
+    {
+      "id": "email",
+      "category": "ข้อมูลวิทยาลัย",
+      "questions": [
+        "อีเมลวิทยาลัยคืออะไร",
+        "อีเมลวิทยาลัย",
+        "ขออีเมลวิทยาลัย",
+        "อีเมลติดต่อ",
+        "ติดต่อทางอีเมล",
+        "ส่งอีเมลหาวิทยาลัย",
+        "อีเมลอะไร",
+        "เมลวิทยาลัย"
+      ],
+      "answer": "อีเมลของวิทยาลัยคือ {email} ครับ หรือโทร {phone} ในเวลาทำการ 08:00–16:30 น."
     },
     {
       "id": "phone",
@@ -1978,7 +1991,7 @@
         "website",
         "email"
       ],
-      "answer": "Samutsongkhram Technical College: 89 Moo 12, Ekkachai Road, Lat Yai, Mueang, Samut Songkhram 75000 · Phone 034-711440 · Website www.sstc.ac.th"
+      "answer": "Samutsongkhram Technical College: 89 Moo 12, Ekkachai Road, Lat Yai, Mueang, Samut Songkhram 75000 · Phone {phone} · Email {email} · Website www.sstc.ac.th"
     },
     {
       "id": "en-auto",

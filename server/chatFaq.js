@@ -209,6 +209,8 @@ export function bestFaqMatch(question) {
       // "ห้องน้ำอยู่ไหน" shares "ห้อง…อยู่ไหน" with "ห้องผออยู่ไหน" — the subject must match too.
       const otherSubject = topicOf(other);
       if (subject && otherSubject && similarity(subject, otherSubject) < 0.4) continue;
+      // A bare word is too vague for a narrower question: "สมัคร" alone is not "สมัคร รด".
+      if (subject && subject.length <= 6 && otherSubject.length - subject.length >= 2 && otherSubject.includes(subject)) continue;
       const score = similarity(text, other);
       // Different numbers = a different thing: "อาคาร 85 ปี" is not "อาคาร 8", "ม.3" is not "ม.6".
       const otherDigits = other.match(/\d+/g)?.join(",");

@@ -71,6 +71,18 @@ describe("ready-made answers (no AI call)", () => {
 
 // Questions that used to get the wrong ready-made answer (found by asking the live assistant).
 describe("questions that once got the wrong answer", () => {
+  it.each(["อีเมลวิทยาลัยคืออะไร", "ติดต่อทางอีเมลได้ไหม", "อีเมลวิทยาลัย", "email"])(
+    "%s → the college email (sstc.ac.th/data_1547)",
+    question => {
+      expect(ask(question)?.reply).toContain("samutsongkhram.sstc@gmail.com");
+    }
+  );
+
+  it("สมัคร alone goes to the AI (admission), not the รด/ชมรม answer", () => {
+    expect(ask("สมัคร")).toBeNull();
+    expect(ask("สมัคร รด")?.faqId).toBe("svc-activity");
+  });
+
   it.each([
     ["ผอ.ชื่ออะไร", "director-name"],
     ["ใครเป็นผอ", "director-name"],
