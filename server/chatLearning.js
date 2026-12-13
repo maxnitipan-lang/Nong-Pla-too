@@ -163,6 +163,12 @@ async function load(force = false) {
   return loading;
 }
 
+/** Answers an admin approved, most asked first — their voice is made ahead (voice.js warmVoiceCache). */
+export async function approvedAnswerTexts(limit = 30) {
+  const rows = await load();
+  return rows.filter(r => r.status === "approved" && r.approvedBy !== "ai" && r.lang !== "en").slice(0, limit).map(r => r.answer);
+}
+
 /** After an admin edit: read the table again on the next question. */
 export function forgetLearnedCache() {
   loadedAt = 0;

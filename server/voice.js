@@ -423,10 +423,12 @@ export async function warmVoiceCache({
   limit = Number(process.env.VOICE_PREWARM_LIMIT ?? (isAzureConfigured() ? 200 : process.env.DATABASE_URL ? 30 : 1)),
 } = {}) {
   if (!isVoiceConfigured() || limit <= 0) return { made: 0, total: 0 };
-  const [{ isEnglishText, spokenText, voiceSummary, GREETING_PHRASE }, { readyAnswerTexts }, { getCampusSettings }] =
-    await Promise.all([import("../shared/speechText.js"), import("./chatFaq.js"), import("./db.js")]);
+  const [{ isEnglishText, spokenText, voiceSummary, GREETING_PHRASE }, { readyAnswerTexts }, { getCampusSettings }, { approvedAnswerTexts }] =
+    await Promise.all([import("../shared/speechText.js"), import("./chatFaq.js"), import("./db.js"), import("./chatLearning.js")]);
   const settings = await getCampusSettings().catch(() => null);
-  const texts = [GREETING_PHRASE, ...(settings ? readyAnswerTexts(settings, WARM_CATEGORIES) : [])];
+  // Admin-approved answers (asked often enough to be checked) come right after the greeting.
+  const learned = await approvedAnswerTexts().catch(() => []);
+  const texts = [GREETING_PHRASE, ...learned, ...(settings ? readyAnswerTexts(settings, WARM_CATEGORIES) : [])];
   // Whole answers, shortened and cleaned exactly as the browser does before asking for the voice.
   const asSpoken = t => spokenText(voiceSummary(t, undefined, isEnglishText(t)));
   const pieces = [...new Set(texts.map(asSpoken))].filter(Boolean).slice(0, TTS_CACHE_MAX);
