@@ -670,6 +670,8 @@
   .platoo-ui[data-view='map'] .floating-platoo { height: 67px; left: -9px; bottom: 1px; }
   /* Map: a little higher, so the OpenStreetMap credit in the corner stays readable. */
   .platoo-ui[data-view='map'] .floating-ai { bottom: 94px; }
+  /* Map: bottom left, away from the zoom / compass / top-view buttons on the right (U-M1). */
+  .platoo-ui[data-view='map'] .floating-ai { right: auto; left: 12px; bottom: 116px; } /* above the "ดูรายชื่อสถานที่" bar */
 }
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
   .platoo-ui .floating-ai { transition: none; }
