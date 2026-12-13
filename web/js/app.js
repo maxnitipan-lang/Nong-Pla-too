@@ -217,7 +217,7 @@ function headerHtml() {
   const v = state.view;
   return html`<header class="app-header ${v === "home" ? "kiosk-header" : ""}">
     <button class="brand" data-action="go" data-view="home" aria-label="กลับหน้าหลัก">
-      <img class="header-platoo" src="/mascots/greeting-small.webp" alt="น้องปลาทู" />
+      <img class="header-platoo" src="/mascots/greeting-small.webp" width="160" height="235" alt="น้องปลาทู" />
       <span class="header-brand-text">Nong Pla Too <em>Ontour</em></span>
     </button>
     ${v !== "home"
@@ -274,7 +274,7 @@ function homeHtml() {
     <section class="kiosk-assistant">
       <span class="assistant-label">ผู้ช่วยนำทางอัจฉริยะวิทยาลัยเทคนิคสมุทรสงคราม</span>
       <div class="kiosk-mascot-wrap">
-        <img class="platoo-main-image" src="/mascots/greeting.webp" alt="น้องปลาทูยกมือไหว้ทักทาย" />
+        <img class="platoo-main-image" src="/mascots/greeting.webp" width="431" height="634" fetchpriority="high" alt="น้องปลาทูยกมือไหว้ทักทาย" />
         <button class="kiosk-mic" data-action="voice" aria-label="ถามน้องปลาทูด้วยเสียง">${raw(icon("mic"))}</button>
       </div>
       <div class="kiosk-greeting">
@@ -1026,7 +1026,7 @@ function departmentsHtml() {
 
 function attractHtml() {
   return html`<button type="button" class="attract" data-action="wake" aria-label="แตะหน้าจอเพื่อเริ่มใช้งาน">
-    <img class="attract-mascot" src="/mascots/greeting.webp" alt="" />
+    <img class="attract-mascot" src="/mascots/greeting.webp" width="431" height="634" alt="" />
     <div><h2>สวัสดีค่ะ หนูน้องปลาทู</h2><p>ผู้ช่วยนำทางและประชาสัมพันธ์ ${CAMPUS_OVERVIEW.name}</p></div>
     <span class="attract-tap">${raw(icon("tap"))} แตะหน้าจอเพื่อเริ่มใช้งาน</span>
     <span class="attract-qr"><span class="qr qr-medium" data-qr="${phoneRouteUrl()}" role="img" aria-label="QR เปิดแอปน้องปลาทูบนมือถือ"></span>

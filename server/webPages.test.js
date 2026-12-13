@@ -66,3 +66,38 @@ describe("plain HTML pages", () => {
     expect(previewKiosk.headers.get("location")).toBe("/");
   });
 });
+
+describe("search engines (4.1)", () => {
+  it("robots.txt blocks the API, points to the sitemap; the sitemap lists the phone app", async () => {
+    const robots = await fetch(`${base}/robots.txt`);
+    expect(robots.status).toBe(200);
+    const text = await robots.text();
+    expect(text).toContain("Disallow: /api/");
+    expect(text).toMatch(/Sitemap: https:\/\/.+\/sitemap\.xml/);
+    const sitemap = await fetch(`${base}/sitemap.xml`).then(r => r.text());
+    expect(sitemap).toMatch(/<loc>https:\/\/.+\/app<\/loc>/);
+  });
+
+  it("the phone app has a description and canonical link; the kiosk and admin pages say noindex", async () => {
+    const phone = await fetch(`${base}/app`).then(r => r.text());
+    expect(phone).toContain('name="description"');
+    expect(phone).toContain('rel="canonical"');
+    expect(phone).toMatch(/"@type":\s*"EducationalOrganization"/);
+    expect(phone).not.toContain("noindex");
+    expect(await fetch(`${base}/`).then(r => r.text())).toContain('name="robots" content="noindex"');
+    expect(await fetch(`${base}/admin`).then(r => r.text())).toContain('name="robots" content="noindex"');
+  });
+});
+
+describe("noindex header (4.1)", () => {
+  it("is set on /api/ and /admin answers, not on the phone app", async () => {
+    const { noindexHeader } = await import("./webPages.js");
+    const seen = {};
+    for (const path of ["/api/chat/ask", "/admin", "/admin/news", "/app", "/administration"]) {
+      const headers = {};
+      noindexHeader({ path }, { setHeader: (k, v) => (headers[k] = v) }, () => {});
+      seen[path] = headers["X-Robots-Tag"] ?? null;
+    }
+    expect(seen).toEqual({ "/api/chat/ask": "noindex, nofollow", "/admin": "noindex, nofollow", "/admin/news": "noindex, nofollow", "/app": null, "/administration": null });
+  });
+});

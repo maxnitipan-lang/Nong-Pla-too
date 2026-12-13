@@ -136,7 +136,7 @@ export const markup = `<link rel="stylesheet" href="/css/kiosk-v2.css"><div clas
 <div class="state" role="status"><i></i><span id="status">กำลังเริ่มต้น</span></div>
 <button id="sound" aria-label="เปิดเสียงอ่านข้อความ" aria-pressed="false">${ui["volume-x"]}</button>
 <div id="fish">
-<img id="pose" src="/mascots/greeting.webp" alt="น้องปลาทูไหว้ทักทาย">
+<img id="pose" src="/mascots/greeting.webp" width="431" height="634" fetchpriority="high" alt="น้องปลาทูไหว้ทักทาย">
 <svg class="reaction" aria-hidden="true" viewBox="0 0 300 364">
 <defs>
   <linearGradient id="chin" x2="0" y2="1"><stop stop-color="#a8c2d8"/><stop offset="1" stop-color="#c3d7e4"/></linearGradient>
@@ -219,7 +219,7 @@ export const markup = `<link rel="stylesheet" href="/css/kiosk-v2.css"><div clas
 </dialog>
 <div id="toast" hidden role="status"></div>
 <button id="attract" hidden aria-label="แตะหน้าจอเพื่อเริ่มใช้งาน">
-  <img src="/mascots/greeting.webp" alt="" />
+  <img src="/mascots/greeting.webp" width="431" height="634" alt="" />
   <div><h2>สวัสดีค่ะ หนูน้องปลาทู</h2><p>ผู้ช่วยนำทางและประชาสัมพันธ์ วิทยาลัยเทคนิคสมุทรสงคราม</p></div>
   <span class="attract-tap">แตะหน้าจอเพื่อเริ่มใช้งาน</span>
   <span class="attract-qr"><span class="qr" role="img" aria-label="QR เปิดแอปน้องปลาทูบนมือถือ"></span>

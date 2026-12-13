@@ -6,6 +6,7 @@
 
 [hidden] { display: none !important; }
 .platoo-ui .loading { padding: 40px; text-align: center; color: var(--muted); }
+.platoo-ui .loading img { display: block; width: auto; height: 238px; margin: 8vh auto 12px; filter: drop-shadow(0 19px 15px rgba(2,25,40,.26)); }
 .platoo-ui .spin { animation: platoo-spin 0.9s linear infinite; }
 @keyframes platoo-spin { to { transform: rotate(360deg); } }
 

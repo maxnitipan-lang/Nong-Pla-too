@@ -10,7 +10,29 @@ import path from "path";
 
 const WEB_DIR = path.resolve(process.cwd(), "web");
 
+// The public address search engines should use (canonical links, sitemap). PUBLIC_URL overrides it.
+export const SITE_URL = (process.env.PUBLIC_URL || "https://nong-pla-too.onrender.com").replace(/\/+$/, "");
+
+// Search engines: only the phone app is a page for people searching. The kiosk page ( / ) carries
+// <meta name="robots" content="noindex">; the admin panel and every API answer say noindex in a
+// header too (noindexHeader, set before the API routes). /admin is not blocked in robots.txt on purpose: a blocked page can still be listed
+// from links, while a crawlable page that says noindex is dropped.
+const ROBOTS_TXT = () => `User-agent: *
+Disallow: /api/
+Allow: /
+
+Sitemap: ${SITE_URL}/sitemap.xml
+`;
+const SITEMAP_XML = () => `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${SITE_URL}/app</loc></url>
+</urlset>
+`;
+
 export function registerWebPages(app) {
+  app.get("/robots.txt", (_req, res) => res.type("text/plain").set("Cache-Control", "public, max-age=3600").send(ROBOTS_TXT()));
+  app.get("/sitemap.xml", (_req, res) => res.type("application/xml").set("Cache-Control", "public, max-age=3600").send(SITEMAP_XML()));
+
   const page = file => (_req, res) => {
     res.setHeader("Cache-Control", "no-cache"); // always check for a new version (the service worker still works offline)
     res.sendFile(path.join(WEB_DIR, file));
@@ -56,4 +78,10 @@ export function registerNotFound(app) {
     }
     res.status(404).json({ ok: false, error: { code: "NOT_FOUND", message: "ไม่พบ" } });
   });
+}
+
+/** X-Robots-Tag on the admin panel and every API answer (registered before the API routes). */
+export function noindexHeader(req, res, next) {
+  if (req.path.startsWith("/api/") || /^\/admin(\/|$)/.test(req.path)) res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  next();
 }
