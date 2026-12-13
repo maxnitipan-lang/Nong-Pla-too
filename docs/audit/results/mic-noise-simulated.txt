@@ -1,0 +1,27 @@
+Mic noise fix — simulated audio test (13 Dec 2026, local dev server http://localhost:3100, Chrome in the Claude browser pane)
+
+Method: navigator.mediaDevices.getUserMedia replaced with a MediaStream from a generated AudioBuffer (48 kHz).
+listen({}, "server") from web/js/voice.js; fetch to /api/voice/stt intercepted (no AI call) to read how much audio
+would be sent. "Before" = voice.js at commit 7e607c2 loaded from a temporary copy; "after" = working tree.
+Signals are synthetic (tones + random noise), not recordings of people. Real-room results are NOT tested.
+
+voice   = 900 Hz tone, amplitude 0.2–0.3, 4 Hz loudness wobble
+hum     = 90 Hz sine, amplitude 0.3
+crowd   = 610/1230/1870 Hz tones + noise, steady
+click   = 60 ms of noise at amplitude 0.8
+
+case                                              before                          after
+A quiet room + 2 s voice                          ended 4069 ms, sent 3.16 s      ended 3996 ms, sent 3.07 s
+B one click only, nobody speaks                   ended 2483 ms, sent 1.19 s      ended 7115 ms, sent nothing
+C loud hum + 2 s voice                            ended 8024 ms, sent 7.17 s      ended 4031 ms, sent 3.07 s
+D crowd 0.05 whole time, nobody at the mic        ended 7083 ms, sent nothing     ended 7097 ms, sent nothing
+E crowd 0.05 + 2 s voice 0.3                      ended 4268 ms, sent 3.16 s      ended 4201 ms, sent 3.07 s
+F crowd 0.15 starts at 0.6 s, nobody at the mic   ended 15067 ms, sent 15.02 s    ended 6200 ms, sent 5.21 s
+(F with crowd 0.05: both sent nothing. A first version of "after" without the second high-pass stage
+ missed the voice in case C — sent nothing — which is why the filter has two stages.)
+
+Remaining in F: the crowd that starts after the first 0.4 s is still taken as speech for about 4 s before the
+noise floor catches up; that audio goes to the AI, whose new prompt says to transcribe only the main speaker
+near the mic and to return nothing when unclear. Not tested with the real AI.
+
+Unit tests: shared/listening.test.js (23 tests: detector cases + filler words). Full suite 417/417.

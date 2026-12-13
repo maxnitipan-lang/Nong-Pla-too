@@ -1,5 +1,6 @@
 import { chunk, cleanForSpeech, isEnglishText, speakableEnglish, spokenText, speechPieces } from "../../shared/speechText.js";
 import { forVoice } from "../../shared/politeness.js";
+import { createSpeechDetector } from "../../shared/listening.js";
 // (Converted from client/src/lib/voice.ts — same behaviour.)
 // Voice in / voice out for the น้องปลาทู assistant.
 //
@@ -584,48 +585,56 @@ function listenWithServer(cb) {
   const result = (async () => {
     const mic = await openMic();
     const { ctx, source, analyser, stream } = mic;
-    const processor = ctx.createScriptProcessor(4096, 1, 1);
+    // One processor, two channels: 0 = the mic as it is (what gets sent), 1 = the mic through a
+    // speech-band filter (≈ 250–3800 Hz), used only to decide whether someone is talking —
+    // fans, hum and traffic rumble sit below that band.
+    // Two high-pass stages (steep): a loud hum or rumble must not set the "room noise" so high
+    // that a voice over it is not heard.
+    const highpass = ctx.createBiquadFilter();
+    highpass.type = "highpass";
+    highpass.frequency.value = 250;
+    const highpass2 = ctx.createBiquadFilter();
+    highpass2.type = "highpass";
+    highpass2.frequency.value = 250;
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.value = 3800;
+    const merger = ctx.createChannelMerger(2);
+    source.connect(merger, 0, 0);
+    source.connect(highpass);
+    highpass.connect(highpass2);
+    highpass2.connect(lowpass);
+    lowpass.connect(merger, 0, 1);
+    const processor = ctx.createScriptProcessor(4096, 2, 1);
     const chunks = [];
     const loud = []; // per chunk: was someone speaking? (used to cut the silence before sending)
     const cleanupMeter = startLevelMeter(analyser, cb.onLevel);
 
-    // Voice activity detection with an adaptive noise floor.
-    let noiseFloor = 0.01;
-    let quietest = Infinity;
+    // Voice activity detection: needs ≈ 0.25 s of sound, follows the room's noise (shared/listening.js).
+    const detector = createSpeechDetector();
     let heardSpeech = false;
-    let lastLoud = performance.now();
-    const startedAt = performance.now();
 
     await new Promise(resolve => {
       stopNow = resolve;
       // Stopped or cancelled while the mic permission prompt was still open.
       if (stopRequested || cancelled) return resolve();
       processor.onaudioprocess = e => {
-        const input = e.inputBuffer.getChannelData(0);
-        chunks.push(new Float32Array(input));
-        const level = rms(input);
-        const now = performance.now();
-        // Calibrate on the quietest moment of the first 0.4 s — not the loudest, or someone
-        // who starts talking straight away sets the "noise" so high they are never heard.
-        if (now - startedAt < 400) {
-          quietest = Math.min(quietest, level);
-          noiseFloor = Math.min(0.05, Math.max(0.01, quietest * 1.5));
-        }
-        const isLoud = level > Math.max(0.02, noiseFloor * 2.5);
-        loud.push(isLoud);
-        if (isLoud) {
-          heardSpeech = true;
-          lastLoud = now;
-        }
-        if (heardSpeech && now - lastLoud > 1300) resolve(); // paused → done
-        if (!heardSpeech && now - startedAt > 7000) resolve(); // nobody spoke
-        if (now - startedAt > 15000) resolve(); // hard cap
+        chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+        const band = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : e.inputBuffer.getChannelData(0);
+        const r = detector.push(rms(band), performance.now());
+        loud.push(r.loud);
+        heardSpeech = r.heard;
+        if (r.done) resolve(); // paused after speaking, nobody spoke, or the 10 s cap
       };
-      source.connect(processor);
+      merger.connect(processor);
       processor.connect(ctx.destination);
     });
 
     processor.disconnect();
+    merger.disconnect();
+    lowpass.disconnect();
+    highpass.disconnect();
+    highpass2.disconnect();
     source.disconnect();
     cleanupMeter();
     stream.getTracks().forEach(t => t.stop());

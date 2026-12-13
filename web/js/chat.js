@@ -13,6 +13,7 @@
 import { apiPost } from "./api.js";
 import { GREETING_PHRASE, voiceSummary } from "/shared/speechText.js";
 import { toFemaleSpeech } from "/shared/politeness.js";
+import { isNoiseTranscript } from "/shared/listening.js";
 import { icon } from "./icons.js";
 import { renderMarkdown } from "./markdown.js";
 import { $, html, raw, readStore, writeStore } from "./util.js";
@@ -70,6 +71,9 @@ const CHAT_ACTIONS_EN = {
 const SETTINGS_KEY = "nong-platoo-voice-settings-v2";
 /** How many times the mic reopens by itself after spoken answers before it waits for a tap. */
 const HANDS_FREE_ROUNDS = 3;
+// The kiosk stands in a busy room: after an answer it listens once more, not three times,
+// so it does not keep picking up other people's talk.
+const KIOSK_HANDS_FREE_ROUNDS = 1;
 const DEFAULT_SETTINGS = { speakReplies: true, handsFree: true, engine: "auto", rate: 1 };
 
 /** Steps to turn the microphone on, per device. */
@@ -309,7 +313,7 @@ export class PlatooChat {
       if (session !== this.session) return;
       // Hands-free: listen again after a spoken answer, for a few rounds only (a noisy room
       // could otherwise keep it going); a tap on the mic starts a new count.
-      if (fromVoice && this.s.settings.handsFree && (this.autoRounds ?? 0) < HANDS_FREE_ROUNDS) {
+      if (fromVoice && this.s.settings.handsFree && (this.autoRounds ?? 0) < (this.atKiosk ? KIOSK_HANDS_FREE_ROUNDS : HANDS_FREE_ROUNDS)) {
         this.autoRounds = (this.autoRounds ?? 0) + 1;
         this.startListening();
       }
@@ -347,7 +351,9 @@ export class PlatooChat {
         if (session !== this.session || this.listening !== l) return;
         this.listening = null;
         this.set({ level: 0, interim: "" });
-        if (text) {
+        // "อืม", "เอ่อ" or one letter is noise or a false start, not a question: ask again
+        // instead of sending it to the AI (a wrong answer and quota spent for nothing).
+        if (text && !isNoiseTranscript(text)) {
           this.misses = 0;
           void this.ask(text, true);
           return;
@@ -355,7 +361,7 @@ export class PlatooChat {
         this.misses++;
         this.set({ phase: "idle" });
         if (this.s.settings.handsFree && this.misses < 2) {
-          this.set({ notice: "ไม่ได้ยินเสียง — ลองพูดอีกครั้งค่ะ" });
+          this.set({ notice: text ? "ฟังไม่ชัด — พูดคำถามอีกครั้งได้เลยค่ะ" : "ไม่ได้ยินเสียง — ลองพูดอีกครั้งค่ะ" });
           this.startListening();
         } else {
           this.misses = 0;
