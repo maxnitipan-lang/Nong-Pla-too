@@ -149,6 +149,14 @@ export class PlatooChat {
       unlockAudio();
       this.setOpen(true);
     });
+    // "ถามน้องปลาทูเรื่องสาขานี้" (department page): open the chat and ask straight away.
+    window.addEventListener("nongplatoo:ask", (event) => {
+      const question = String(event.detail ?? "").trim();
+      if (!question) return;
+      unlockAudio();
+      if (!this.inline) this.setOpen(true);
+      void this.ask(question);
+    });
     window.addEventListener("nongplatoo:voice", () => {
       unlockAudio();
       this.setOpen(true);
@@ -311,7 +319,9 @@ export class PlatooChat {
       const content = controller.signal.aborted
         ? "หยุดแล้วค่ะ — ถามใหม่ได้เลย"
         : `ขออภัยค่ะ ระบบยังตอบไม่ได้ตอนนี้\n(${error instanceof Error ? error.message : "ไม่ทราบสาเหตุ"})`;
-      this.set({ messages: [...this.s.messages, { role: "assistant", content }], phase: "idle" });
+      // A failed question (network, server) gets a "ลองใหม่" button that asks it again (C13).
+      const retry = controller.signal.aborted ? undefined : q;
+      this.set({ messages: [...this.s.messages, { role: "assistant", content, retry }], phase: "idle" });
     } finally {
       if (this.abort === controller) this.abort = null;
     }
@@ -490,6 +500,9 @@ export class PlatooChat {
       case "stop":
         this.stopAll();
         break;
+      case "retry":
+        if (el.dataset.question) void this.ask(el.dataset.question);
+        break;
       case "action":
         this.stopAll();
         this.set({ open: false });
@@ -625,7 +638,7 @@ export class PlatooChat {
           : raw(html`<button type="button" class="rate-btn" data-chat="rate" data-good="1" data-index="${index}" aria-label="${en ? "Helpful" : "คำตอบนี้มีประโยชน์"}">${raw(icon("thumbsup"))}</button><button type="button" class="rate-btn" data-chat="rate" data-good="0" data-index="${index}" aria-label="${en ? "Not right" : "คำตอบนี้ไม่ถูก"}">${raw(icon("thumbsdown"))}</button>`);
       const tools = again || rate ? raw(html`<div class="message-tools">${again}${rate}</div>`) : "";
       return html`<div class="message-row bot"><img class="message-mascot" src="/mascots/greeting-small.webp" alt="" aria-hidden="true" />
-        <div class="message bot" lang="${en ? "en" : "th"}">${raw(renderMarkdown(this.say(m.content)))}${m.action ? raw(html`<button type="button" class="chat-action" data-chat="action" data-name="${m.action}">${raw(icon(CHAT_ACTION_ICONS[m.action]))} ${(en ? CHAT_ACTIONS_EN : CHAT_ACTIONS)[m.action]} ${raw(icon("arrow"))}</button>`) : ""}${tools}</div></div>`;
+        <div class="message bot" lang="${en ? "en" : "th"}">${raw(renderMarkdown(this.say(m.content)))}${m.action ? raw(html`<button type="button" class="chat-action" data-chat="action" data-name="${m.action}">${raw(icon(CHAT_ACTION_ICONS[m.action]))} ${(en ? CHAT_ACTIONS_EN : CHAT_ACTIONS)[m.action]} ${raw(icon("arrow"))}</button>`) : ""}${m.retry && index === s.messages.length - 1 ? raw(html`<button type="button" class="chat-action chat-retry" data-chat="retry" data-question="${m.retry}">${raw(icon("refresh"))} ${en ? "Try again" : "ลองใหม่"}</button>`) : ""}${tools}</div></div>`;
     });
     const interim = s.phase === "listening" && s.interim ? html`<div class="message-row user"><div class="message user interim">${s.interim}…</div></div>` : "";
     return `<p class="chat-date">วันนี้</p>${rows.join("")}${interim}`;

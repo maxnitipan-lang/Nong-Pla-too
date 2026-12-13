@@ -992,6 +992,7 @@ function departmentsHtml() {
         ${open.building
           ? raw(html`<button class="route-button" data-action="department-show" data-id="${open.building.id}">${raw(icon("pin"))} ดูที่ตั้ง ${open.building.shortName || open.building.name}${floorKnown(open.department, open.building) ? ` ชั้น ${open.department.floor}` : ""}</button>`)
           : ""}
+        <button class="route-button dept-ask" data-action="department-ask" data-name="${open.department.name}">${raw(icon("message"))} ถามน้องปลาทูเรื่องสาขานี้</button>
         ${raw(applyBlock())}
       </section>`)
     : "";
@@ -1199,6 +1200,13 @@ const actions = {
     render();
   },
   chat: () => openChat(false),
+  "department-ask": (el) => {
+    const name = el.dataset.name;
+    state.openDepartment = null;
+    render();
+    openChat(false);
+    window.dispatchEvent(new CustomEvent("nongplatoo:ask", { detail: `เล่าเรื่อง${name}ให้ฟังหน่อย เรียนอะไร จบแล้วทำงานอะไรได้` }));
+  },
   voice: () => openChat(true),
   filter: (el) => {
     state.filter = el.dataset.filter;
