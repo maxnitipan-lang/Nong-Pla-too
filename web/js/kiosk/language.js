@@ -47,8 +47,8 @@ pairs(`
 กำลังอ่านคำตอบ|Speaking
 หยุดพูด|Stop speaking
 หยุด|Stop
-ใช้ข้อมูลในเครื่อง|Local information
-ออฟไลน์ · ข้อมูลในเครื่อง|Offline · Local information
+ตอบจากข้อมูลพื้นฐานของวิทยาลัย|Answering from basic college info
+ไม่มีอินเทอร์เน็ต · ตอบเรื่องพื้นฐาน|Offline · basic answers only
 ถามต่อได้เลยค่ะ|Ask me anything else
 น้องปลาทู|Nong Platoo
 ผู้ช่วยประชาสัมพันธ์ AI|AI campus assistant

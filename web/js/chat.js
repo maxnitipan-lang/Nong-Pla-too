@@ -661,7 +661,7 @@ export class PlatooChat {
     const label = phase === "listening" ? "พูดจบแล้ว" : phase === "speaking" ? "หยุดพูด" : this.busy ? "หยุด" : "แตะเพื่อพูด";
     const stop =
       (phase !== "idle" || s.settings.handsFree) && phase !== "listening"
-        ? raw(html`<button type="button" class="voice-stop" data-chat="stop">${raw(icon("stop"))} ${phase === "idle" ? "โหมดสนทนาต่อเนื่องเปิดอยู่" : "หยุดทั้งหมด"}</button>`)
+        ? raw(html`<button type="button" class="voice-stop" data-chat="stop">${raw(icon("stop"))} ${phase === "idle" ? "หยุดคุยต่อเนื่อง" : "หยุดทั้งหมด"}</button>`)
         : "";
     return inApp + html`<div class="voice-orb-row">
       <div class="voice-orb">${ring}<button type="button" data-chat="mic" class="${orbClass}" aria-label="${label}">${raw(orbIcon)}</button></div>

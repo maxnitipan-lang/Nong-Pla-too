@@ -214,9 +214,9 @@ export function mountKiosk({
       mode = "answered";
     }
     if (!navigator.onLine && s.phase === "idle")
-      label = "ออฟไลน์ · ข้อมูลในเครื่อง";
+      label = "ไม่มีอินเทอร์เน็ต · ตอบเรื่องพื้นฐาน";
     if (s.phase === "idle" && s.messages.at(-1)?.offline)
-      label = "ใช้ข้อมูลในเครื่อง";
+      label = "ตอบจากข้อมูลพื้นฐานของวิทยาลัย";
     if (ocean.dataset.state !== mode) {
       stopReply();
       ocean.dataset.state = mode;
@@ -361,7 +361,7 @@ export function mountKiosk({
           offline: true,
           content: en
             ? local.text
-            : "ตอนนี้ AI ไม่พร้อมใช้ หนูค้นจากข้อมูลในเครื่องให้ค่ะ\n\n" +
+            : "ตอนนี้หนูตอบได้แค่เรื่องพื้นฐานของวิทยาลัยนะคะ\n\n" +
               local.text,
           extra: local.more || "",
         },
@@ -441,6 +441,9 @@ export function mountKiosk({
   }
   // The tap that wakes the kiosk also unlocks sound, so Nong Platoo greets (see greet()).
   attract.onclick = wake;
+  // Opening the kiosk in the morning starts on the same screen as after a quiet spell, so the
+  // first visitor's tap also unlocks the sound and gets the greeting.
+  sleep();
   function confirmEnd(auto = false) {
     if (warning) return;
     warning = auto;
