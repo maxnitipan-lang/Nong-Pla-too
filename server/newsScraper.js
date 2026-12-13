@@ -6,7 +6,7 @@
 // the admin sees it, hand-entered news keeps working, and nothing else breaks.
 
 import * as cheerio from "cheerio";
-import { upsertCampusNews } from "./db.js";
+import { clearCampusCache, upsertCampusNews } from "./db.js";
 import { newsPhoto } from "../shared/newsImage.js";
 
 const SITE_BASE = "https://www.sstc.ac.th/";
@@ -160,6 +160,7 @@ export async function syncCollegeNews() {
     // A photo an admin added to the card stays (the college site often has none).
     await upsertCampusNews(item, { keepAdminImage: true });
   }
+  clearCampusCache();
   return { imported: items.length };
 }
 

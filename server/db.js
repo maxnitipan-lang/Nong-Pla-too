@@ -195,7 +195,37 @@ function buildingInputToValues(input) {
   };
 }
 
-export async function getCampusBuildings() {
+
+// ---------------------------------------------------------------- campus data cache
+// Buildings, news and settings are read for every chat question and page load. They change only
+// when an admin saves (or the news sync runs), so they are kept in memory for CAMPUS_CACHE_MS and
+// dropped at once by every write below (clearCampusCache). The built-in fallback data is never
+// kept, so a database hiccup is retried on the next request.
+const CAMPUS_CACHE_MS = 60_000;
+const campusCache = new Map(); // name → { at, value: Promise }
+
+function cachedCampus(name, load, isFallback) {
+  const hit = campusCache.get(name);
+  if (hit && Date.now() - hit.at < CAMPUS_CACHE_MS) return hit.value;
+  const value = load().then(result => {
+    if (isFallback(result) && campusCache.get(name)?.value === value) campusCache.delete(name);
+    return result;
+  });
+  campusCache.set(name, { at: Date.now(), value });
+  value.catch(() => campusCache.delete(name));
+  return value;
+}
+
+/** Forget the cached buildings, news and settings (after any change to them). */
+export function clearCampusCache() {
+  campusCache.clear();
+}
+
+export function getCampusBuildings() {
+  return cachedCampus("buildings", loadCampusBuildings, result => result === CAMPUS_BUILDINGS);
+}
+
+async function loadCampusBuildings() {
   const db = await getDb();
   if (!db) return CAMPUS_BUILDINGS;
 
@@ -213,6 +243,7 @@ export async function getCampusBuildings() {
 }
 
 export async function upsertCampusBuilding(input) {
+  clearCampusCache();
   const db = await requireDb();
   const values = buildingInputToValues(input);
   const { id: _omit, ...updateSet } = values;
@@ -225,6 +256,7 @@ export async function upsertCampusBuilding(input) {
  * departments and gallery entered in the admin panel survive a re-import.
  */
 export async function importCampusBuildings(items) {
+  clearCampusCache();
   const db = await requireDb();
   for (const item of items) {
     const mapped = {
@@ -250,6 +282,7 @@ export async function importCampusBuildings(items) {
 }
 
 export async function deleteCampusBuilding(id) {
+  clearCampusCache();
   const db = await requireDb();
   await db.delete(campusBuildings).where(eq(campusBuildings.id, id));
 }
@@ -320,7 +353,12 @@ async function fallbackNews() {
   return (await liveCollegeNews()) ?? (process.env.NODE_ENV === "production" ? [] : CAMPUS_NEWS);
 }
 
-export async function getCampusNews() {
+export function getCampusNews() {
+  // News read from the college website (no database) is slow to fetch, so it is kept too.
+  return cachedCampus("news", loadCampusNews, () => false);
+}
+
+async function loadCampusNews() {
   const db = await getDb();
   if (!db) return fallbackNews();
 
@@ -355,6 +393,7 @@ export async function listCampusNewsAdmin() {
  * updates the college site's own photo.
  */
 export async function upsertCampusNews(input, { keepAdminImage = false } = {}) {
+  clearCampusCache();
   const db = await requireDb();
   const values = {
     id: input.id,
@@ -378,6 +417,7 @@ export async function upsertCampusNews(input, { keepAdminImage = false } = {}) {
 }
 
 export async function deleteCampusNews(id) {
+  clearCampusCache();
   const db = await requireDb();
   await db.delete(campusNews).where(eq(campusNews.id, id));
 }
@@ -389,7 +429,11 @@ export async function deleteCampusNews(id) {
 const isLegacyEmail = (email) => !email || /@smtc\.ac\.th$/i.test(email);
 const isLegacyAddress = (address) => !address || address === "วิทยาลัยเทคนิคสมุทรสงคราม อำเภอเมืองสมุทรสงคราม จังหวัดสมุทรสงคราม";
 
-export async function getCampusSettings() {
+export function getCampusSettings() {
+  return cachedCampus("settings", loadCampusSettings, result => result === CAMPUS_SETTINGS_DEFAULTS);
+}
+
+async function loadCampusSettings() {
   const db = await getDb();
   if (!db) return CAMPUS_SETTINGS_DEFAULTS;
 
@@ -426,6 +470,7 @@ export async function getCampusSettings() {
 }
 
 export async function updateCampusSettings(input) {
+  clearCampusCache();
   const db = await requireDb();
   const entries = [
     ["collegeName", input.collegeName],

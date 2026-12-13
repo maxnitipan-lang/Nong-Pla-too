@@ -36,6 +36,7 @@ import { saveImage } from "./images.js";
 import { clearAiAnswerCache, draftAnswer } from "./chat.js";
 import { approveAgreed, deleteLearned, getLearned, listLearned, updateLearned, writeMissingAnswers } from "./chatLearning.js";
 import { syncCollegeNews } from "./newsScraper.js";
+import { clearCampusCache } from "./db.js";
 import { adminProcedure, editorProcedure, router, staffProcedure } from "./_core/trpc.js";
 
 const idInput = z.object({ id: z.string().trim().min(1).max(64) });
@@ -44,7 +45,9 @@ const idInput = z.object({ id: z.string().trim().min(1).max(64) });
 async function run(fn) {
   try {
     await fn();
-    // Buildings, news or settings changed: remembered AI answers may be out of date.
+    // Buildings, news or settings changed: remembered AI answers may be out of date, and the
+    // cached data is read again (cleared again here in case a read raced the write).
+    clearCampusCache();
     clearAiAnswerCache();
     return { success: true };
   } catch (error) {
