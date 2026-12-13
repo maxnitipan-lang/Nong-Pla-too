@@ -121,6 +121,12 @@ export function findBuildingInQuestion(question, buildings) {
   return findBuildingMatch(question, buildings)?.building ?? null;
 }
 
+/** Does the question name any building, department or room at all (even one of several)? */
+export function namesAPlace(question, buildings) {
+  const text = normalizeQuestion(question);
+  return buildings.some(b => buildingKeys(b).some(k => text.includes(k)));
+}
+
 /** Like findBuildingInQuestion, plus the (normalised) words that matched. */
 function findBuildingMatch(question, buildings) {
   const text = normalizeQuestion(question);
