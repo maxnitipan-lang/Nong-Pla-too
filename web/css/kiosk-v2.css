@@ -3537,3 +3537,32 @@ summary {
   text-decoration: none;
   font-weight: 600;
 }
+
+/* 5.1 · "new messages" button over the bottom of the chat when the visitor has scrolled up. */
+#conversation {
+  position: relative;
+}
+#newMsg {
+  position: absolute;
+  left: 50%;
+  bottom: 1.4em;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: 44px;
+  padding: 0 1.1em;
+  border-radius: 999px;
+  background: var(--teal);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgb(16 75 120 / 0.28);
+  z-index: 2;
+}
+#newMsg[hidden] {
+  display: none;
+}
+#newMsg .icon {
+  width: 1.1em;
+  height: 1.1em;
+}

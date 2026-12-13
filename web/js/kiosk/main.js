@@ -133,9 +133,11 @@ export function mountKiosk({
     dialog.showModal();
   }
   function conversation(open) {
+    const opening = open && $("#conversation").hidden;
     $("#intro").hidden = open;
     $("#conversation").hidden = !open;
-    log.scrollTop = log.scrollHeight;
+    // Only when the conversation comes into view (C14: not on every new message).
+    if (opening) log.scrollTop = log.scrollHeight;
   }
   const ocean = $("#ocean");
   const side = $("#sideChat"),
@@ -301,8 +303,28 @@ export function mountKiosk({
         : `<div class="rating"><small>คำตอบนี้ช่วยได้ไหมคะ</small><button class="rate" data-rate="${i}" data-good="1">มีประโยชน์</button><button class="rate" data-rate="${i}" data-good="0">ยังไม่ตรงคำถาม</button></div>`;
     return html;
   }
+  // C14: follow new messages only when the visitor is already at the bottom. Someone who scrolled
+  // up to read an earlier answer stays there and gets a "new messages" button instead.
+  const newMsg = $("#newMsg");
+  const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  function showNewest(smooth = false) {
+    newMsg.hidden = true;
+    const last = log.lastElementChild;
+    if (!last) return;
+    // A long answer: show its beginning, not its end. A short one (or a question): the bottom.
+    const fromTop = last.getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
+    const top = Math.min(log.scrollHeight - log.clientHeight, log.scrollTop + fromTop);
+    const target = last.classList.contains("mine") || last.classList.contains("pending") ? log.scrollHeight : top;
+    log.scrollTo({ top: target, behavior: smooth ? "smooth" : "instant" });
+  }
+  log.addEventListener("scroll", () => {
+    if (!newMsg.hidden && nearBottom()) newMsg.hidden = true;
+  }, { passive: true });
+  newMsg.onclick = () => showNewest(true);
   function update(s, prev) {
     status(s);
+    const follow = nearBottom();
+    const before = log.childElementCount;
     const reply = s.messages.at(-1);
     if (
       s.messages.length > 1 &&
@@ -336,7 +358,11 @@ export function mountKiosk({
         "beforeend",
         '<div class="pending">กำลังค้นหาข้อมูลให้ค่ะ…</div>'
       );
-      log.scrollTop = log.scrollHeight;
+    }
+    if (s.messages !== prev.messages && s.messages.length <= 1) newMsg.hidden = true; // chat cleared
+    else if (log.childElementCount > before || (s.messages !== prev.messages && s.messages.length > prev.messages.length)) {
+      if (follow) showNewest();
+      else newMsg.hidden = false;
     }
   }
   function fallback(q) {

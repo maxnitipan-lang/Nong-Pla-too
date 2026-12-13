@@ -178,7 +178,7 @@ export const markup = `<link rel="stylesheet" href="/css/kiosk-v2.css"><div clas
 </div></div></div>
 <div id="conversation" hidden>
 <div class="chatbar"><button id="suggest">${ui["arrow-left"]} คำถามแนะนำ</button><button id="clear">${ui["trash-2"]} ล้างแชต</button></div>
-<div id="log" role="log" aria-label="บทสนทนา" aria-live="polite"></div></div>
+<div id="log" role="log" aria-label="บทสนทนา" aria-live="polite"></div><button id="newMsg" hidden>ข้อความใหม่ ${ui["chevron-down"]}</button></div>
 <form id="composer" autocomplete="off">${ui["keyboard"]}<input id="question" aria-label="พิมพ์คำถาม" placeholder="พิมพ์ถามน้องปลาทูได้เลยค่ะ" maxlength="500" enterkeyhint="send"><button aria-label="ส่งคำถาม" id="send"><span>ส่ง</span>${ui["send"]}</button></form>
 <p class="ai-note">น้องปลาทูเป็น AI อาจตอบผิดได้ · เรื่องสำคัญ เช่น การสมัคร โปรดตรวจกับวิทยาลัยอีกครั้ง</p>
 </article>
