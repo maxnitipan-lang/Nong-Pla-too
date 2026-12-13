@@ -87,11 +87,12 @@ export const markup = `<link rel="stylesheet" href="/css/kiosk-v2.css"><div clas
 <div class="brand"><span class="logo"><img src="/mascots/greeting-small.webp" alt=""></span><div><b>Nong Platoo <em>Ontour</em></b><small>วิทยาลัยเทคนิคสมุทรสงคราม</small></div></div>
 <nav aria-label="เมนูหลัก">
 <button id="homeButton" data-view="home" aria-current="page" aria-label="หน้าแรก"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M3 10 12 2.8 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg><span>หน้าแรก</span></button>
-<button id="askHere" hidden aria-controls="sideChat" aria-haspopup="dialog" aria-expanded="false">${ui["message-circle-more"]}<span>ถามน้องปลาทู</span></button>
+<button data-view="map">${ui["map-pin"]} แผนที่</button>
 <button data-view="departments">${ui["book-open"]} สาขาวิชา</button>
 <button data-view="news">${ui.newspaper} ข่าวสาร</button>
 <button data-view="services">${ui["layout-grid"]} บริการ</button>
 </nav>
+<button id="askHere" hidden aria-controls="sideChat" aria-haspopup="dialog" aria-expanded="false">${ui["message-circle-more"]}<span>ถามน้องปลาทู</span></button>
 <div class="options"><button id="theme" aria-label="โหมดมืด" aria-pressed="false">${ui.moon}</button><button id="language" lang="en" aria-label="Switch to English">EN</button><button id="end" title="จบการใช้งาน" aria-label="จบการใช้งาน">${ui["log-out"]} <span>จบการใช้งาน</span></button></div>
 </div></header>
 <main>

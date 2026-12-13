@@ -2123,19 +2123,12 @@ summary {
     font-size: 14px;
   }
 }
-#askHere {
-  color: var(--teal);
-  background: var(--v-mint);
-  font-weight: 650;
-}
-#askHere:hover {
-  box-shadow: inset 0 0 0 2px var(--teal);
-}
+
 @media (max-width: 590px) {
-  .bar nav:has(#askHere:not([hidden])) {
+  .bar nav {
     grid-template-columns: 40px 1.4fr 1.05fr 0.9fr 0.8fr;
   }
-  .bar nav:has(#askHere:not([hidden])) #homeButton span {
+  .bar nav #homeButton span {
     display: none;
   }
   .bar nav #homeButton .icon {
@@ -2143,15 +2136,15 @@ summary {
   }
 }
 @media (min-width: 861px) and (max-width: 1240px) {
-  .bar nav:has(#askHere:not([hidden])) button {
+  .bar nav button {
     padding-inline: 0.5em;
   }
-  .bar nav:has(#askHere:not([hidden])) button:not(#homeButton) .icon {
+  .bar nav button:not(#homeButton) .icon {
     display: none;
   }
 }
 @media (max-width: 980px) {
-  .bar nav:has(#askHere:not([hidden])) #homeButton span {
+  .bar nav #homeButton span {
     display: none;
   }
   .bar nav #homeButton .icon {
@@ -2521,7 +2514,7 @@ summary {
   }
   :host([data-lang="en"])
     .bar
-    nav:has(#askHere:not([hidden]))
+    nav
     button:not(#homeButton)
     .icon {
     display: none;
@@ -2546,7 +2539,7 @@ summary {
   :host([data-lang="en"]) .brand small {
     font-size: 10px;
   }
-  :host([data-lang="en"]) .bar nav:has(#askHere:not([hidden])) {
+  :host([data-lang="en"]) .bar nav {
     grid-template-columns: 38px 1.24fr 1.12fr 0.75fr 1fr;
   }
   :host([data-lang="en"]) .questions button {
@@ -2558,17 +2551,17 @@ summary {
 }
 
 @media (min-width: 1241px) and (max-width: 1640px) {
-  .bar nav:has(#askHere:not([hidden])) button {
+  .bar nav button {
     padding-inline: 0.6em;
   }
-  .bar:has(#askHere:not([hidden])) {
+  .bar {
     column-gap: 14px;
   }
 }
 @media (min-width: 1281px) and (max-width: 1640px) {
   :host([data-lang="en"])
     .bar
-    nav:has(#askHere:not([hidden]))
+    nav
     button:not(#homeButton)
     .icon {
     display: none;
@@ -3464,21 +3457,57 @@ summary {
 .steps button {
   justify-content: flex-start;
 }
-/* "ถามน้องปลาทู" is an action, not the current page: outline it so it isn't
-   read as a second selected tab. */
-#askHere {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--teal);
-}
-#askHere:hover {
-  background: var(--v-mint);
-}
+
 /* Tablet portrait: five menu buttons in one row (the fifth wrapped under the bar). */
 @media (min-width: 591px) and (max-width: 860px) {
-  .bar nav:has(#askHere:not([hidden])) {
+  .bar nav {
     grid-template-columns: 48px repeat(4, minmax(0, 1fr));
   }
-  .bar nav:has(#askHere:not([hidden])) #homeButton span {
+  .bar nav #homeButton span {
     display: none;
   }
+}
+
+/* "ถามน้องปลาทู": one round gold button, bottom right, same name on every page but home
+   (home has its own question box). Outside the menu, so the menu never changes shape. */
+#askHere {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 56px;
+  padding: 0.6em 1.25em 0.6em 1em;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--navy);
+  font: inherit;
+  font-size: max(16px, 0.95em);
+  font-weight: 700;
+  box-shadow: 0 6px 18px #06283d33;
+  cursor: pointer;
+}
+#askHere[hidden],
+#askHere[aria-expanded="true"] {
+  display: none;
+}
+#askHere .icon {
+  width: 1.35em;
+  height: 1.35em;
+}
+#askHere:hover {
+  background: #ffc75a;
+}
+#askHere:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 3px;
+}
+/* The place list on the map page ends above the round "ถามน้องปลาทู" button. */
+#results::after {
+  content: "";
+  display: block;
+  height: 76px;
 }

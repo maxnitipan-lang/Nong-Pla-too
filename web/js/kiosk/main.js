@@ -306,8 +306,6 @@ export function mountKiosk({
     }
     if (s.notice && prev.notice !== s.notice) toast(s.notice);
     if (s.messages !== prev.messages) {
-      $("#askHere span").textContent =
-        s.messages.length > 1 ? "ถามต่อ" : "ถามน้องปลาทู";
       const fragment = document.createDocumentFragment();
       s.messages.forEach((m, i) => {
         if (i === 0) return;

@@ -79,7 +79,8 @@ body[data-v2-theme] #app {
 body[data-v2-theme] #app .content-page {
   width: calc(100% - 2 * var(--v-edge));
   max-width: 2280px;
-  padding: clamp(18px, 4.4dvh, 58px) 0 45px;
+  /* Room at the bottom for the round "ถามน้องปลาทู" button (56 px + 18 px from the edge). */
+  padding: clamp(18px, 4.4dvh, 58px) 0 96px;
   margin: 0 auto;
 }
 body[data-v2-theme] #app .page-title {
