@@ -15,6 +15,7 @@ import { registerNotFound, registerWebPages } from "../webPages.js";
 import { createContext } from "./context.js";
 import { registerOAuthRoutes } from "./oauth.js";
 import { registerStorageProxy } from "./storageProxy.js";
+import { proxyCheck, trustProxyHops } from "./proxyTrust.js";
 
 function isPortAvailable(port) {
   return new Promise(resolve => {
@@ -39,8 +40,9 @@ async function startServer() {
   // client IP and can't be forged by prepending an X-Forwarded-For value. The
   // login brute-force brake and the rate limits key on req.ip, so this stops
   // them from being bypassed with a spoofed header. If this app is ever deployed
-  // behind a different number of proxies, change this count to match.
-  app.set("trust proxy", 1);
+  // behind a different number of proxies, change this count to match — or set
+  // TRUST_PROXY_HOPS in Render (no code change). /api/health shows whether it is right.
+  app.set("trust proxy", trustProxyHops());
 
   // Basic browser safety headers. Microphone + location stay allowed for this site (voice, GPS).
   app.use((_req, res, next) => {
@@ -58,9 +60,9 @@ async function startServer() {
   registerVoiceRoutes(app);
   registerImageRoutes(app);
   // Cheap liveness probe (no DB) — Render's health check and the kiosk keep-alive ping hit this.
-  app.get("/api/health", (_req, res) => {
+  app.get("/api/health", (req, res) => {
     res.setHeader("Cache-Control", "no-store");
-    res.json({ ok: true, uptime: Math.round(process.uptime()) });
+    res.json({ ok: true, uptime: Math.round(process.uptime()), proxy: proxyCheck(req) });
   });
 
   app.use("/api/trpc", createExpressMiddleware({ router: appRouter, createContext }));
