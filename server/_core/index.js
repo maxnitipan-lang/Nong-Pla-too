@@ -11,7 +11,8 @@ import { registerImageRoutes } from "../images.js";
 import { registerVoiceRoutes } from "../voice.js";
 import { registerRestApi } from "../restApi.js";
 import { registerSharedFiles } from "../sharedFiles.js";
-import { registerNotFound, registerWebPages } from "../webPages.js";
+import { noindexHeader, registerNotFound, registerWebPages } from "../webPages.js";
+import { CSP_REPORT_ONLY, registerCspReport } from "./csp.js";
 import { createContext } from "./context.js";
 import { registerOAuthRoutes } from "./oauth.js";
 import { registerStorageProxy } from "./storageProxy.js";
@@ -46,13 +47,20 @@ async function startServer() {
   app.set("trust proxy", trustProxyHops());
 
   // Basic browser safety headers. Microphone + location stay allowed for this site (voice, GPS).
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
     res.setHeader("Permissions-Policy", "microphone=(self), geolocation=(self), camera=()");
+    // HTTPS only from now on (the browser remembers 180 days). Only sent over HTTPS, never on localhost.
+    if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=15552000");
+    // Content Security Policy in REPORT-ONLY mode: nothing is blocked, the browser only reports what
+    // would be (POST /api/csp-report → one log line per kind). Enforce it after a quiet week.
+    res.setHeader("Content-Security-Policy-Report-Only", CSP_REPORT_ONLY);
     next();
   });
+  app.use(noindexHeader);
+  registerCspReport(app);
   // Body size by kind of API: only the admin panel sends big bodies (PDF up to 20 MB as base64,
   // images, building imports). Everything public (chat, feedback, sign-in) fits well under 1 MB,
   // so an oversized public request is refused (413) before it is read into memory.
