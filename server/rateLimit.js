@@ -2,10 +2,11 @@
 
 const hits = new Map();
 
-/** The visitor's IP (Render puts it first in x-forwarded-for). */
+/** The visitor's IP. Uses req.ip, which Express derives from X-Forwarded-For
+ *  according to the "trust proxy" setting (see server/_core/index.js) and so
+ *  cannot be spoofed by a client-prepended header. */
 export function clientIp(req) {
-  const forwarded = req?.headers?.["x-forwarded-for"];
-  return (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim() || req?.socket?.remoteAddress || "?";
+  return req?.ip || req?.socket?.remoteAddress || "?";
 }
 
 /** true = this request is allowed; false = this IP used up `perMinute` requests for `bucket` in the last minute. */

@@ -36,10 +36,15 @@ export function getSessionCookieOptions(req) {
   // Browsers drop `SameSite=None` cookies that aren't `Secure`, so on plain http
   // (e.g. http://localhost) fall back to Lax — otherwise admin login silently fails.
   const secure = isSecureRequest(req);
+  // SameSite=Lax: the session/admin cookies are only ever needed on same-site
+  // requests and top-level navigations (login, the OAuth callback redirect), so
+  // Lax covers every real use while stopping the browser from attaching them to
+  // cross-site POSTs — which is what a CSRF form would rely on. (Use "none" only
+  // if this app is embedded in a cross-origin iframe, which it is not.)
   return {
     httpOnly: true,
     path: "/",
-    sameSite: secure ? "none" : "lax",
+    sameSite: "lax",
     secure,
   };
 }

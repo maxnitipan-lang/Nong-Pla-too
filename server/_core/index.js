@@ -35,6 +35,13 @@ async function startServer() {
   const app = express();
   const server = createServer(app);
 
+  // Behind Render's reverse proxy: trust exactly one hop so req.ip is the real
+  // client IP and can't be forged by prepending an X-Forwarded-For value. The
+  // login brute-force brake and the rate limits key on req.ip, so this stops
+  // them from being bypassed with a spoofed header. If this app is ever deployed
+  // behind a different number of proxies, change this count to match.
+  app.set("trust proxy", 1);
+
   // Basic browser safety headers. Microphone + location stay allowed for this site (voice, GPS).
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");

@@ -87,9 +87,9 @@ const MAX_FAILURES = 10;
 const failures = new Map();
 
 function clientIp(req) {
-  const forwarded = req.headers["x-forwarded-for"];
-  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim();
-  return first || req.socket?.remoteAddress || "unknown";
+  // req.ip respects the app's "trust proxy" setting (server/_core/index.js), so
+  // it is the real client IP and not a value an attacker can forge in a header.
+  return req.ip || req.socket?.remoteAddress || "unknown";
 }
 
 export function isLoginBlocked(req) {

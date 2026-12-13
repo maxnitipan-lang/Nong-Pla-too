@@ -14,6 +14,7 @@ import { getHTTPStatusCodeFromError } from "@trpc/server/http";
 import { appRouter } from "./routers.js";
 import { createContext } from "./_core/context.js";
 import { describeDbError } from "./dbErrorMessage.js";
+import { isStaff } from "../shared/roles.js";
 
 const procedures = appRouter._def.procedures;
 
@@ -49,8 +50,9 @@ export function registerRestApi(app) {
       res.status(405).json({ ok: false, error: { code: "METHOD_NOT_SUPPORTED", message: `ใช้ ${wantMethod} กับ ${req.path}` } });
       return;
     }
+    let ctx;
     try {
-      const ctx = await createContext({ req, res });
+      ctx = await createContext({ req, res });
       const fn = callerFor(appRouter.createCaller(ctx), path);
       const data = await fn(readInput(req, type));
       res.json({ ok: true, data: data === undefined ? null : data });
@@ -65,14 +67,24 @@ export function registerRestApi(app) {
       // Hide only crashes nobody planned for; errors our own code throws (e.g. "ดึงข่าวไม่สำเร็จ: …")
       // tell the admin what went wrong, so keep their message.
       if (err.code === "INTERNAL_SERVER_ERROR") {
-        // A database failure: say the real reason ("Access denied", "timed out", …) in Thai instead
-        // of "Failed query: select …", which hides it.
+        // Only staff (admin panel) see the real cause; anonymous/public callers get
+        // a generic message so DB details (user names, "Access denied", schema hints)
+        // and stack traces are never leaked. The real reason is always logged.
+        const isStaffUser = Boolean(ctx?.user && isStaff(ctx.user.role));
+        // A database failure: the real reason ("Access denied", "timed out", …) in Thai
+        // instead of "Failed query: select …", which hides it — admins only.
         const dbReason = describeDbError(error);
         if (dbReason) {
           console.error(`[api] ${path}: ${dbReason}`);
-          message = dbReason;
-        } else if (error instanceof TRPCError) console.error(`[api] ${path}: ${message}`);
-        else if (process.env.NODE_ENV === "production") message = "เกิดข้อผิดพลาดในเซิร์ฟเวอร์";
+          message = isStaffUser ? dbReason : "เกิดข้อผิดพลาดในเซิร์ฟเวอร์";
+        } else if (error instanceof TRPCError) {
+          // Messages our own code throws are safe to show (they carry no internals).
+          console.error(`[api] ${path}: ${message}`);
+        } else {
+          // An unplanned crash: never expose its message to anyone but the logs.
+          console.error(`[api] ${path}`, error);
+          message = "เกิดข้อผิดพลาดในเซิร์ฟเวอร์";
+        }
       }
       res.status(getHTTPStatusCodeFromError(err)).json({ ok: false, error: { code: err.code, message } });
     }
