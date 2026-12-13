@@ -43,7 +43,7 @@ export async function render(page, { canEdit }) {
   const note = page.querySelector("#kiosk-note");
   const clearBtn = page.querySelector("#kiosk-clear");
   const showKiosk = () => {
-    note.innerHTML = html`${kiosk ? `ตำแหน่ง: ${kiosk.lat.toFixed(6)}, ${kiosk.lng.toFixed(6)}` : "ยังไม่ได้ตั้งตำแหน่งตู้"} · เปิดหน้าตู้ที่ <code>/</code> แอปมือถืออยู่ที่ <code>/app</code>`;
+    note.innerHTML = html`${kiosk ? `ตำแหน่ง: ${kiosk.lat.toFixed(6)}, ${kiosk.lng.toFixed(6)}` : "ยังไม่ได้ตั้งตำแหน่งตู้"} · หน้าตู้และมือถือใช้ที่อยู่เดียวกัน <code>/</code> (ลิงก์ <code>/app</code> เดิมพามาที่นี่)`;
     if (clearBtn) clearBtn.hidden = !kiosk;
   };
   const picker = createPointPicker(page.querySelector("#kiosk-map"), {

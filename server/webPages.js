@@ -1,6 +1,7 @@
 // Everything the browser loads comes from web/ as plain files — no build step:
-//   /                  → web/index.html (kiosk)
-//   /app               → web/app.html   (phone)
+//   /                  → web/index.html (V2: the kiosk, and phones too)
+//   /app               → redirect to / with the same query (old links and printed QR codes);
+//                        /app?classic=1 still serves the old phone page web/app.html
 //   /admin, /admin/…   → web/admin.html (admin panel; it picks the page from the address)
 //   /js, /css, /vendor, /mascots, /icons, /images, /branding, /manifest.json, /sw.js → the files themselves
 // Anything else that isn't an API answers with web/404.html.
@@ -13,9 +14,8 @@ const WEB_DIR = path.resolve(process.cwd(), "web");
 // The public address search engines should use (canonical links, sitemap). PUBLIC_URL overrides it.
 export const SITE_URL = (process.env.PUBLIC_URL || "https://nong-pla-too.onrender.com").replace(/\/+$/, "");
 
-// Search engines: only the phone app is a page for people searching. The kiosk page ( / ) carries
-// <meta name="robots" content="noindex">; the admin panel and every API answer say noindex in a
-// header too (noindexHeader, set before the API routes). /admin is not blocked in robots.txt on purpose: a blocked page can still be listed
+// Search engines: the public page is / (kiosk and phones share it). The admin panel and every
+// API answer say noindex in a header (noindexHeader, set before the API routes). /admin is not blocked in robots.txt on purpose: a blocked page can still be listed
 // from links, while a crawlable page that says noindex is dropped.
 const ROBOTS_TXT = () => `User-agent: *
 Disallow: /api/
@@ -25,7 +25,7 @@ Sitemap: ${SITE_URL}/sitemap.xml
 `;
 const SITEMAP_XML = () => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${SITE_URL}/app</loc></url>
+  <url><loc>${SITE_URL}/</loc></url>
 </urlset>
 `;
 
@@ -38,16 +38,21 @@ export function registerWebPages(app) {
     res.sendFile(path.join(WEB_DIR, file));
   };
   app.get("/", page("index.html"));
-  app.get(["/app", "/app/"], page("app.html"));
+  // 302, not 301: browsers keep a 301 for good, which would make going back to /app hard.
+  app.get(["/app", "/app/"], (req, res, next) => {
+    if (req.query.classic === "1") return page("app.html")(req, res, next);
+    const query = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : "";
+    res.redirect(302, "/" + query);
+  });
   app.get(/^\/admin(\/[a-z]*)?\/?$/, page("admin.html"));
 
   // Old links: building pages, the old /explore page and the preview address used while converting.
-  app.get("/building/:id", (req, res) => res.redirect(302, `/app?place=${encodeURIComponent(req.params.id)}`));
+  app.get("/building/:id", (req, res) => res.redirect(302, `/?place=${encodeURIComponent(req.params.id)}`));
   app.get("/explore", (_req, res) => res.redirect(301, "/"));
   app.get(/^\/new(\/.*)?$/, (req, res) => {
     const rest = req.params[0] ?? "/";
     const query = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : "";
-    res.redirect(301, (rest.startsWith("/app") ? "/app" : "/") + query);
+    res.redirect(301, "/" + query);
   });
 
   // Tests live next to the scripts but are not for the browser.

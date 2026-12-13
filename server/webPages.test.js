@@ -23,11 +23,16 @@ afterAll(
 );
 
 describe("plain HTML pages", () => {
-  it("serves the kiosk at / and the phone app at /app", async () => {
-    const kiosk = await fetch(`${base}/`).then(r => r.text());
-    expect(kiosk).toContain('data-mode="kiosk"');
-    const phone = await fetch(`${base}/app`).then(r => r.text());
-    expect(phone).toContain('data-mode="phone"');
+  it("serves V2 at / for kiosk and phones; /app redirects there, keeping the query", async () => {
+    const page = await fetch(`${base}/`).then(r => r.text());
+    expect(page).toContain('data-mode="kiosk"');
+    expect(page).not.toContain('location.replace("/app"'); // phones are no longer sent to /app
+    const app = await fetch(`${base}/app?place=12&go=1`, { redirect: "manual" });
+    expect(app.status).toBe(302);
+    expect(app.headers.get("location")).toBe("/?place=12&go=1");
+    expect((await fetch(`${base}/app/`, { redirect: "manual" })).headers.get("location")).toBe("/");
+    const classic = await fetch(`${base}/app?classic=1`).then(r => r.text());
+    expect(classic).toContain('data-mode="phone"');
   });
 
   it("serves the page scripts, styles and local libraries, but not tests", async () => {
@@ -38,7 +43,7 @@ describe("plain HTML pages", () => {
   });
 
   it("uses absolute paths, so /app/ (trailing slash) still loads its styles and scripts", async () => {
-    for (const page of ["/", "/app/"]) {
+    for (const page of ["/", "/app/?classic=1"]) {
       const text = await fetch(base + page).then(r => r.text());
       expect(text, page).toContain('src="/js/app.js"');
       expect(text, page).toContain('href="/css/app.css"');
@@ -59,32 +64,33 @@ describe("plain HTML pages", () => {
 
   it("sends old links to the new pages", async () => {
     const building = await fetch(`${base}/building/mech-auto`, { redirect: "manual" });
-    expect(building.headers.get("location")).toBe("/app?place=mech-auto");
+    expect(building.headers.get("location")).toBe("/?place=mech-auto");
     const preview = await fetch(`${base}/new/app?place=x`, { redirect: "manual" });
-    expect(preview.headers.get("location")).toBe("/app?place=x");
+    expect(preview.headers.get("location")).toBe("/?place=x");
     const previewKiosk = await fetch(`${base}/new/`, { redirect: "manual" });
     expect(previewKiosk.headers.get("location")).toBe("/");
   });
 });
 
 describe("search engines (4.1)", () => {
-  it("robots.txt blocks the API, points to the sitemap; the sitemap lists the phone app", async () => {
+  it("robots.txt blocks the API, points to the sitemap; the sitemap lists /", async () => {
     const robots = await fetch(`${base}/robots.txt`);
     expect(robots.status).toBe(200);
     const text = await robots.text();
     expect(text).toContain("Disallow: /api/");
     expect(text).toMatch(/Sitemap: https:\/\/.+\/sitemap\.xml/);
     const sitemap = await fetch(`${base}/sitemap.xml`).then(r => r.text());
-    expect(sitemap).toMatch(/<loc>https:\/\/.+\/app<\/loc>/);
+    expect(sitemap).toMatch(/<loc>https:\/\/[^<]+\/<\/loc>/);
+    expect(sitemap).not.toContain("/app");
   });
 
-  it("the phone app has a description and canonical link; the kiosk and admin pages say noindex", async () => {
-    const phone = await fetch(`${base}/app`).then(r => r.text());
-    expect(phone).toContain('name="description"');
-    expect(phone).toContain('rel="canonical"');
-    expect(phone).toMatch(/"@type":\s*"EducationalOrganization"/);
-    expect(phone).not.toContain("noindex");
-    expect(await fetch(`${base}/`).then(r => r.text())).toContain('name="robots" content="noindex"');
+  it("/ has a description, canonical link and college details; the old phone page and admin say noindex", async () => {
+    const page = await fetch(`${base}/`).then(r => r.text());
+    expect(page).toContain('name="description"');
+    expect(page).toMatch(/rel="canonical" href="https:\/\/[^"]+\/"/);
+    expect(page).toMatch(/"@type":\s*"EducationalOrganization"/);
+    expect(page).not.toContain("noindex");
+    expect(await fetch(`${base}/app?classic=1`).then(r => r.text())).toContain('name="robots" content="noindex"');
     expect(await fetch(`${base}/admin`).then(r => r.text())).toContain('name="robots" content="noindex"');
   });
 });

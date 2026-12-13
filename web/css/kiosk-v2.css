@@ -3520,3 +3520,20 @@ summary {
   color: var(--sub);
   text-align: center;
 }
+
+/* The same page on a phone: nothing to "end" (the kiosk's reset for the next visitor), and the
+   news page links to the college's website instead of showing a QR to scan. */
+:host([data-device="phone"]) #end {
+  display: none;
+}
+.news-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 16px;
+  padding: 0 18px;
+  border-radius: 14px;
+  text-decoration: none;
+  font-weight: 600;
+}

@@ -12,8 +12,12 @@ const covers = {
   notice: "file-pen-line",
   activity: "newspaper",
 };
-export function makeBulletin(panel, newsUrl, newsKind, newsWhen) {
+export function makeBulletin(panel, newsUrl, newsKind, newsWhen, onPhone = false) {
   const $ = s => panel.querySelector(s);
+  // A phone opens the college's page with a tap; scanning a QR on the same phone is impossible.
+  const phoneLink = (link, text) =>
+    `<a class="primary news-link" href="${esc(link)}" target="_blank" rel="noopener">${ui.newspaper} ${text}</a>`;
+  if (onPhone) $(".read-news").outerHTML = phoneLink(newsUrl, "ดูประกาศล่าสุดบนเว็บวิทยาลัย");
   const empty = panel.innerHTML;
   let data,
     category = "",
@@ -50,7 +54,7 @@ export function makeBulletin(panel, newsUrl, newsKind, newsWhen) {
        <strong>${esc(title)}</strong>${item.excerpt ? `<span>${esc(item.excerpt)}</span>` : ""}</span>${ui["chevron-right"]}</button>`;
       })
       .join("")}</div>
-    <div class="feed-controls"><button data-all-news>${ui["scan"]} ดูข่าวบนมือถือ</button><button data-step="-1" aria-label="ข่าวก่อนหน้า">${ui["chevron-up"]}</button><button data-step="1" aria-label="ข่าวถัดไป">${ui["chevron-down"]}</button></div>`;
+    <div class="feed-controls"><button data-all-news>${onPhone ? ui.newspaper + " ข่าวทั้งหมด" : ui["scan"] + " ดูข่าวบนมือถือ"}</button><button data-step="-1" aria-label="ข่าวก่อนหน้า">${ui["chevron-up"]}</button><button data-step="1" aria-label="ข่าวถัดไป">${ui["chevron-down"]}</button></div>`;
     const feed = $("#stories");
     feed.scrollTop = position;
     function edges() {
@@ -79,8 +83,8 @@ export function makeBulletin(panel, newsUrl, newsKind, newsWhen) {
       ${item.excerpt ? `<p>${esc(item.excerpt)}</p>` : ""}`
          : ""
      }
-     <div class="read-news"><div class="qr" data-qr="${esc(link)}" role="img" aria-label="QR ข่าวสารวิทยาลัย"></div>
-     <div><h2>${item?.link ? "อ่านข่าวนี้บนมือถือ" : "ดูประกาศล่าสุดบนมือถือ"}</h2><p>สแกนด้วยกล้องมือถือเพื่อเปิดข่าวเต็มบนเว็บวิทยาลัย</p></div></div></div>`;
+     ${onPhone ? phoneLink(link, item?.link ? "อ่านข่าวเต็มบนเว็บวิทยาลัย" : "ดูประกาศล่าสุดบนเว็บวิทยาลัย") : `<div class="read-news"><div class="qr" data-qr="${esc(link)}" role="img" aria-label="QR ข่าวสารวิทยาลัย"></div>
+     <div><h2>${item?.link ? "อ่านข่าวนี้บนมือถือ" : "ดูประกาศล่าสุดบนมือถือ"}</h2><p>สแกนด้วยกล้องมือถือเพื่อเปิดข่าวเต็มบนเว็บวิทยาลัย</p></div></div>`}</div>`;
     void fillQrCodes(panel);
     $("[data-return]").focus({ preventScroll: true });
   }
@@ -117,6 +121,7 @@ export function makeBulletin(panel, newsUrl, newsKind, newsWhen) {
     }
     resize.disconnect();
     panel.innerHTML = empty;
+    if (onPhone) return;
     $(".qr").dataset.qr = newsUrl;
     void fillQrCodes(panel);
   };

@@ -41,6 +41,7 @@ const phases = {
   speaking: ["กำลังอ่านคำตอบ", "point", "talk", "หยุดพูด"],
 };
 export function mountKiosk({
+  atKiosk = true, // false: the same V2 page on a phone (no tap-to-start, no reset, no forced voice)
   markerHtml,
   newsUrl,
   newsKind,
@@ -57,6 +58,7 @@ export function mountKiosk({
 }) {
   const host = document.createElement("div");
   host.id = "kiosk-v2";
+  host.dataset.device = atKiosk ? "kiosk" : "phone";
   const root = host.attachShadow({ mode: "open" });
   root.innerHTML = markup;
   document.body.prepend(host);
@@ -72,7 +74,7 @@ export function mountKiosk({
     initial = true,
     toastTimer;
   bindData(state, network, buildingLogo, shareOrigin);
-  const displayNews = makeBulletin($("#bulletin"), newsUrl, newsKind, newsWhen);
+  const displayNews = makeBulletin($("#bulletin"), newsUrl, newsKind, newsWhen, !atKiosk);
   // Nong Platoo reads the route aloud (like the classic kiosk): distance, time, the first turns.
   function sayRoute(route, place) {
     if (!route || !place || !chat.s.settings.speakReplies) return;
@@ -430,7 +432,7 @@ export function mountKiosk({
     attract.hidden = false;
     const qr = attract.querySelector(".qr");
     if (!qr.dataset.qr) {
-      qr.dataset.qr = `${shareOrigin()}/app?openExternalBrowser=1`;
+      qr.dataset.qr = `${shareOrigin()}/?openExternalBrowser=1`;
       void fillQrCodes(attract);
     }
   }
@@ -442,8 +444,8 @@ export function mountKiosk({
   // The tap that wakes the kiosk also unlocks sound, so Nong Platoo greets (see greet()).
   attract.onclick = wake;
   // Opening the kiosk in the morning starts on the same screen as after a quiet spell, so the
-  // first visitor's tap also unlocks the sound and gets the greeting.
-  sleep();
+  // first visitor's tap also unlocks the sound and gets the greeting. A phone starts straight in.
+  if (atKiosk) sleep();
   function confirmEnd(auto = false) {
     if (warning) return;
     warning = auto;
@@ -599,9 +601,11 @@ export function mountKiosk({
   chat.atKiosk = false;
   // The kiosk talks by default (visitors should hear Platoo without finding a button).
   // Like the classic kiosk: ask by voice and the mic opens again after the answer (hands-free).
-  chat.set({
-    settings: { ...chat.s.settings, handsFree: true, speakReplies: true },
-  });
+  // A phone keeps the visitor's own choice (people in a classroom or on a bus may not want sound).
+  if (atKiosk)
+    chat.set({
+      settings: { ...chat.s.settings, handsFree: true, speakReplies: true },
+    });
   // Browsers only allow sound after a tap: any tap on the kiosk unlocks it for the reply.
   root.addEventListener("pointerdown", unlockAudio, { capture: true });
   // The first tap of a visit: Nong Platoo says hello, unless that tap already asked something
@@ -660,6 +664,11 @@ export function mountKiosk({
     openChat,
     mic,
     select: map.select,
+    /** Phone deep link (?place=…&go=1, the kiosk QR): open the map and start walking there. */
+    navigate(id) {
+      go("map");
+      map.navigate(id);
+    },
     sync(graph) {
       bindData(state, graph, buildingLogo, shareOrigin);
       map.reload();

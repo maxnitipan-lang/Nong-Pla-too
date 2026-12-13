@@ -22,7 +22,14 @@ import { drawQuizCard } from "./quizCard.js";
 import { navBannerHtml, navSummary, routePanelHtml } from "./routePanel.js";
 import { $, esc, html, raw, readStore, writeStore } from "./util.js";
 
-const MODE = document.body.dataset.mode === "phone" ? "phone" : "kiosk";
+// The old phone page (app.html, only /app?classic=1) says data-mode="phone". On / (V2) a phone
+// opens the same page as the kiosk, but with phone behaviour: a touch device at most 820 px wide,
+// unless ?kiosk=1 (testing the kiosk on a small screen). The kiosk iPad is wider than that.
+const OLD_PHONE_PAGE = document.body.dataset.mode === "phone";
+const ON_PHONE = !/[?&]kiosk=1(&|$)/.test(window.location.search)
+  && (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+  && window.matchMedia("(max-width: 820px)").matches;
+const MODE = OLD_PHONE_PAGE || ON_PHONE ? "phone" : "kiosk";
 const KIOSK = MODE === "kiosk";
 const GPS_OK_KEY = "nong-platoo-gps-ok";
 const INSTALL_DISMISSED_KEY = "nong-platoo-install-dismissed";
@@ -47,9 +54,9 @@ const sharedQuizResult = parseQuizResult(params.get("pq"));
 /* ------------------------------------------------------------------ state */
 
 const state = {
-  view: params.get("place") || (KIOSK && params.get("map") === "3d") ? "map"
+  view: params.get("place") || (!OLD_PHONE_PAGE && params.get("map") === "3d") ? "map"
     : sharedQuizResult ? "departments"
-    : KIOSK && ["departments", "news"].includes(params.get("view")) ? params.get("view")
+    : !OLD_PHONE_PAGE && ["departments", "news"].includes(params.get("view")) ? params.get("view")
     : "home",
   selectedId: params.get("place"),
   buildings: savedBuildings() ?? CAMPUS_BUILDINGS,
@@ -764,7 +771,7 @@ const PUBLIC_SITE = "https://nong-pla-too.onrender.com";
 const isLocalHost = (h) => h === "localhost" || h === "[::1]" || h.endsWith(".local") || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
 const shareOrigin = () => (isLocalHost(window.location.hostname) ? PUBLIC_SITE : window.location.origin);
 /** Link to a result; `card` opens straight on the card picture to save (the kiosk QR). */
-const quizResultUrl = (result, card = false) => `${shareOrigin()}/app?pq=${quizResultCode(result)}${card ? "&card=1" : ""}&openExternalBrowser=1`;
+const quizResultUrl = (result, card = false) => `${shareOrigin()}/?pq=${quizResultCode(result)}${card ? "&card=1" : ""}&openExternalBrowser=1`;
 /** The finished result on screen, or null. */
 function currentQuizResult() {
   const quiz = state.deptQuiz;
@@ -1110,7 +1117,8 @@ document.addEventListener("keydown", (e) => {
 
 let watchId = null;
 function startGpsWatch() {
-  if (KIOSK || !state.gpsOn || !navigator.geolocation || watchId !== null) return;
+  // V2 asks for the position itself, only when someone starts walking (kiosk/guidance.js).
+  if (KIOSK || kioskV2 || !state.gpsOn || !navigator.geolocation || watchId !== null) return;
   watchId = navigator.geolocation.watchPosition(
     ({ coords }) => {
       state.gpsError = null;
@@ -1180,7 +1188,7 @@ nav.onChange((s) => {
 async function share() {
   const b = selected();
   if (!b) return;
-  const url = `${window.location.origin}/app?place=${b.id}`;
+  const url = `${window.location.origin}/?place=${b.id}`;
   try {
     if (navigator.share) await navigator.share({ title: `${b.name} · น้องปลาทู`, url });
     else {
@@ -1497,10 +1505,10 @@ async function reloadData() {
 async function start() {
   // The chat panel lives outside #app, so re-drawing the screens never resets the conversation.
   const chat = createChat({ atKiosk: KIOSK, onShowRoute: (id, lang) => startNavigation(id, lang), onOpenMap: () => go("map"), onAction: runChatAction, getPosition: chatPosition });
-  if (KIOSK && params.get("classic") !== "1") {
+  if (!OLD_PHONE_PAGE && params.get("classic") !== "1") {
     try {
       const { mountKiosk } = await import("./kiosk/main.js");
-      kioskV2 = mountKiosk({markerHtml, newsKind, newsWhen, newsUrl: COLLEGE_NEWS_URL, chat, state, go, runChatAction, buildingLogo, shareOrigin, armIdle,
+      kioskV2 = mountKiosk({atKiosk: KIOSK, markerHtml, newsKind, newsWhen, newsUrl: COLLEGE_NEWS_URL, chat, state, go, runChatAction, buildingLogo, shareOrigin, armIdle,
         network: nav.network, onReset() {
           Object.assign(state, { selectedId:null, query:"", openDepartment:null, openNews:null, newsKind:"", deptGroup:"", deptQuiz:null, view:"home" });
           go("home");
@@ -1528,7 +1536,10 @@ async function start() {
 
   // Deep link from the kiosk QR: /app?place=<id>&go=1 → straight into navigation.
   // &lang=en: the route was asked for in English at the kiosk → English directions on the phone too.
-  if (!KIOSK && params.get("go") === "1" && params.get("place")) startNavigation(params.get("place"), params.get("lang") === "en" ? "en" : "th");
+  if (!KIOSK && params.get("go") === "1" && params.get("place")) {
+    if (kioskV2) kioskV2.navigate(params.get("place"));
+    else startNavigation(params.get("place"), params.get("lang") === "en" ? "en" : "th");
+  }
 }
 
 void start();

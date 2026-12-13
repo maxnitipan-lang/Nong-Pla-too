@@ -655,6 +655,13 @@ export function campus({ toast, modal, root, markerHtml, say = () => undefined }
     },
     leave,
     stop,
+    navigate(id) {
+      if (!find(id)) return;
+      input.value = "";
+      select(id, true);
+      stop();
+      guide.start(id);
+    },
     select(id, go) {
       input.value = "";
       select(id, go);

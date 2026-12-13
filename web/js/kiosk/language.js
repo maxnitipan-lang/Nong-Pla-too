@@ -78,6 +78,9 @@ pairs(`
 ข่าวสารและกิจกรรม|News and events
 ขณะนี้ยังไม่มีข่าวในระบบ|There are no news items available right now.
 ดูประกาศล่าสุดบนมือถือ|Read the latest news on your phone
+ดูประกาศล่าสุดบนเว็บวิทยาลัย|See the latest notices on the college website
+อ่านข่าวเต็มบนเว็บวิทยาลัย|Read the full story on the college website
+ข่าวทั้งหมด|All news
 เปิดกล้องแล้วสแกน QR เพื่ออ่านข่าวจากเว็บไซต์วิทยาลัยเทคนิคสมุทรสงคราม|Scan the QR code with your camera to open the college news page.
 QR ข่าวสารวิทยาลัย|College news QR code
 ติดต่อวิทยาลัย|Contact the college
