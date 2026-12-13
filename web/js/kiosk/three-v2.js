@@ -54,10 +54,11 @@ export function create(canvas, { center, frame, tick, fail, places, dark }) {
     cancel() {
       scene.tween = null;
     },
-    follow(x, z) {
-      // A steep north-up view keeps corners visible above the building fronts.
+    follow(x, z, span = 0) {
+      // A steep north-up view keeps corners visible above the building fronts. `span`: how wide
+      // an area must fit (a route step and the next turn), so the buildings around show too.
       const target = new Vector3(x, 0, z);
-      const distance = Math.min(205, 125 / Math.min(1, camera.aspect));
+      const distance = Math.min(420, Math.max(Math.min(205, 125 / Math.min(1, camera.aspect)), (span * 1.5) / Math.min(1, camera.aspect)));
       scene.flyTo(target, distance, 520);
       scene.tween.camTo
         .copy(target)

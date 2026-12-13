@@ -92,3 +92,21 @@ describe("connectBuildingEntrance", () => {
     expect(route?.steps.at(-1)?.maneuver).toBe("arrive");
   });
 });
+
+describe("route steps name a building to walk towards (U-K4)", () => {
+  it("the first step from the gate names a building and keeps the compass in brackets", async () => {
+    const { default: net } = await import("./data/campusWalkNetwork.json", { with: { type: "json" } });
+    const { CAMPUS_BUILDINGS } = await import("./campus.js");
+    const gate = net.nodes.find(n => n.gate);
+    const routes = CAMPUS_BUILDINGS.filter(b => b.latitude)
+      .map(b => planCampusRoute(net, { lat: gate.lat, lng: gate.lng }, { lat: b.latitude, lng: b.longitude, name: b.name, id: b.id }))
+      .filter(r => r?.steps?.length > 1);
+    const named = routes.filter(r => /^เริ่มเดินไปทาง(?!ทิศ).+ \(ทิศ/.test(r.steps[0].instruction));
+    expect(named.length / routes.length).toBeGreaterThan(0.8);
+    for (const r of routes) {
+      // Never "walk towards <the destination>" from far away, never the same building twice in a row.
+      const towards = r.steps.map(s => s.instruction.match(/ไปทาง([^(]+?)(?: \(|$)/)?.[1]).filter(Boolean);
+      towards.forEach((name, i) => expect(name).not.toBe(towards[i - 1]));
+    }
+  });
+});

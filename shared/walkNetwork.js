@@ -248,7 +248,7 @@ export function planCampusRoute(network, from, target) {
     path,
     distance,
     duration: distance / WALK_SPEED_MPS,
-    steps: buildSteps(points, names, edgeNames, target),
+    steps: buildSteps(points, names, edgeNames, target, (network.nodes ?? []).filter(n => n.name && !n.gate)),
     offCampus,
   };
 }
@@ -298,7 +298,7 @@ const MANEUVER_TEXT = {
  * junction is mentioned ("เลี้ยวซ้าย ที่โรงอาหาร"), as is the name of the path
  * turned onto ("…เข้าทางเดินหน้าอาคาร 3").
  */
-function buildSteps(points, nodeNames, edgeNames, target) {
+function buildSteps(points, nodeNames, edgeNames, target, landmarks = []) {
   // Keep endpoints + vertices whose incoming segment is not tiny.
   const keep = [0];
   for (let i = 1; i < points.length - 1; i++) {
@@ -412,6 +412,41 @@ function buildSteps(points, nodeNames, edgeNames, target) {
   });
 
   for (let i = 0; i < steps.length - 1; i++) steps[i].distance = steps[i + 1].startAlong - steps[i].startAlong;
+
+  // A first-time visitor at the kiosk does not know which way is south: name the building at the
+  // end of the leg (its entrance within 35 m of where the leg ends, ahead of the walker, not the
+  // destination) and keep the compass in brackets.
+  // "เริ่มเดินไปทางทิศใต้" → "เริ่มเดินไปทางอาคาร 85 ปี (ทิศใต้)"; a turn: "เลี้ยวซ้าย แล้วเดินไปทาง…".
+  const towards = (from, to) => {
+    if (to - from < 25) return null;
+    const start = pointAt(from), end = pointAt(to);
+    const heading = bearingDeg(start, end);
+    let best = null;
+    for (const n of landmarks) {
+      // Not the destination itself (its entrance is near the target point).
+      if (n.name === target.name || target.name?.includes(n.name) || distanceM(n, target) < 40) continue;
+      const d = distanceM(end, n);
+      const ahead = Math.abs(((bearingDeg(start, n) - heading + 540) % 360) - 180) < 50;
+      if (d <= 35 && ahead && (!best || d < best.d)) best = { d, name: n.name };
+    }
+    return best?.name ?? null;
+  };
+  let previous = null;
+  for (let i = 0; i < steps.length - 1; i++) {
+    const step = steps[i];
+    const end = steps[i + 1].startAlong;
+    const landmark = towards(step.startAlong, end);
+    // The same building twice in a row says nothing new.
+    if (!landmark || landmark === previous || step.instruction.includes(landmark)) continue;
+    previous = landmark;
+    if (step.maneuver === "depart") {
+      step.instruction = `เริ่มเดินไปทาง${landmark} (${compassName(firstBearing)})${leaving[0] ? ` ตาม${leaving[0]}` : ""}`;
+      if (placeEn(landmark)) step.instructionEn = `Start walking towards ${placeEn(landmark)} (${COMPASS_EN[Math.round(firstBearing / 45) % 8]})${along(leaving[0])}`;
+    } else {
+      step.instruction += ` แล้วเดินไปทาง${landmark}`;
+      if (placeEn(landmark)) step.instructionEn += `, then walk towards ${placeEn(landmark)}`;
+    }
+  }
   return steps;
 }
 

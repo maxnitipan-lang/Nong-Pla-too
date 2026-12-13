@@ -28,6 +28,9 @@ afterEach(() => {
 describe("a stuck or cancelled AI call", () => {
   it("gives up after the total time limit and answers with the fallback", async () => {
     const chat = await loadChat();
+    // Build the ready-answer index first (one-off, slow when the whole suite runs in parallel):
+    // this test times the AI limit, not the first question after a start.
+    (await import("./chatFaq.js")).bestFaqMatch("อุ่นเครื่อง");
     stuckAi();
     const started = Date.now();
     const answer = await chat.askCampusChat(QUESTION, { totalMs: 1200 });

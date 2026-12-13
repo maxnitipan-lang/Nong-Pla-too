@@ -152,7 +152,8 @@ export function campus({ toast, modal, root, markerHtml, say = () => undefined }
       turnTag.hidden = !pos;
       if (pos) {
         turnTag.textContent = String(step + 1);
-        turnTag.style.transform = `translate(${Math.round(pos[0])}px,${Math.round(pos[1])}px) translate(-50%,-50%)`;
+        // Above the turn, so it does not cover the "จุดเริ่มต้น" tag (which hangs below the point).
+        turnTag.style.transform = `translate(${Math.round(pos[0])}px,${Math.round(pos[1])}px) translate(-50%,-120%)`;
       }
     }
     let taken = [];
@@ -463,8 +464,13 @@ export function campus({ toast, modal, root, markerHtml, say = () => undefined }
       step = Number(d.step);
       control = null;
       setTour(false);
-      const [x, z] = project(...route.steps[step].at);
-      camera?.follow(x, z);
+      // Show the turn AND where it leads (the next turn, or the door), not just the road
+      // under it: the camera centres between them and backs off to fit both (U-K4).
+      const here = project(...route.steps[step].at);
+      const nextAt = route.steps[step + 1]?.at ?? route.path?.at?.(-1) ?? route.steps[step].at;
+      const there = project(...nextAt);
+      const span = Math.hypot(there[0] - here[0], there[1] - here[1]) + 60;
+      camera?.follow((here[0] + there[0]) / 2, (here[1] + there[1]) / 2, span);
       results.querySelectorAll("[data-step]").forEach(b => b.toggleAttribute("aria-current", Number(b.dataset.step) === step));
       results.querySelector('[aria-current]')?.setAttribute("aria-current", "step");
       frame();

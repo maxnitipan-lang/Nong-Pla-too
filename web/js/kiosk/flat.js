@@ -179,8 +179,8 @@ export function flat(
       dirty = true;
     },
     pan,
-    follow(x, z) {
-      focus({ x, y: z, z: Math.min(w, h) / 105, a: 0 });
+    follow(x, z, span = 0) {
+      focus({ x, y: z, z: Math.min(w, h) / Math.max(105, span * 1.5), a: 0 });
     },
     cancel() {
       dest = null;
