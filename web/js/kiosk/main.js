@@ -61,6 +61,14 @@ export function mountKiosk({
   host.dataset.device = atKiosk ? "kiosk" : "phone";
   const root = host.attachShadow({ mode: "open" });
   root.innerHTML = markup;
+  // Invisible until kiosk-v2.css has loaded, so nobody sees the page without its styles.
+  host.style.display = "none";
+  const sheet = root.querySelector('link[rel="stylesheet"]');
+  const ready = new Promise(resolve => {
+    sheet.addEventListener("load", resolve, { once: true });
+    sheet.addEventListener("error", resolve, { once: true });
+    setTimeout(resolve, 8000); // never wait forever on a slow connection
+  }).then(() => (host.style.display = ""));
   document.body.prepend(host);
   const $ = s => root.querySelector(s),
     log = $("#log"),
@@ -660,6 +668,7 @@ export function mountKiosk({
     },
   };
   return {
+    ready,
     show,
     openChat,
     mic,

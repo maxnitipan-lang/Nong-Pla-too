@@ -26,6 +26,8 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="preload" as="image" href="/mascots/greeting.webp" fetchpriority="high" />
+    <!-- V2's stylesheet (used inside its shadow DOM): fetch it with the page, not after the scripts. -->
+    <link rel="preload" as="style" href="/css/kiosk-v2.css" />
     <link rel="preload" as="font" type="font/woff2" href="/vendor/plex/ibm-plex-sans-thai-thai-400-normal.woff2" crossorigin />
     <link rel="stylesheet" href="/vendor/plex/font.css" />
     <link rel="stylesheet" href="/css/reset.css" />
@@ -39,7 +41,7 @@
        820 px wide, no ?kiosk=1) gets GPS walking and no kiosk parts (tap-to-start, 90 s reset). -->
   <body data-mode="kiosk">
     <div class="platoo-ui" id="root" data-theme="light">
-      <div class="app" id="app"><p class="loading">กำลังโหลด…</p></div>
+      <div class="app" id="app"><div class="loading"><img src="/mascots/greeting.webp" width="431" height="634" fetchpriority="high" alt="น้องปลาทูยกมือไหว้ทักทาย" /><p>กำลังโหลด…</p></div></div>
       <div id="attract"></div>
     </div>
     <noscript>ต้องเปิดใช้ JavaScript เพื่อใช้งานน้องปลาทู</noscript>

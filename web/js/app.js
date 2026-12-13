@@ -46,6 +46,9 @@ const NAV_ITEMS = [
 
 const params = new URLSearchParams(window.location.search);
 let kioskV2 = null;
+// True while the V2 page is still loading: nothing may draw the old page meanwhile (e.g. the
+// phone's "install app" event fired before V2 was ready and flashed the old home screen).
+let v2Loading = false;
 /** Kiosk resets after this long without a touch (90 s; ?idle=5 sets 5 s for testing). */
 const IDLE_MS = (Number(params.get("idle")) || 90) * 1000;
 /** ?pq=… : a game result someone shared (the QR on the card or on the kiosk). */
@@ -1044,6 +1047,7 @@ function attractHtml() {
 /* ------------------------------------------------------------------ rendering */
 
 function render() {
+  if (v2Loading) return;
   if (kioskV2?.show(state.view)) return;
   const root = $("#root");
   root.dataset.theme = state.theme;
@@ -1506,6 +1510,7 @@ async function start() {
   // The chat panel lives outside #app, so re-drawing the screens never resets the conversation.
   const chat = createChat({ atKiosk: KIOSK, onShowRoute: (id, lang) => startNavigation(id, lang), onOpenMap: () => go("map"), onAction: runChatAction, getPosition: chatPosition });
   if (!OLD_PHONE_PAGE && params.get("classic") !== "1") {
+    v2Loading = true;
     try {
       const { mountKiosk } = await import("./kiosk/main.js");
       kioskV2 = mountKiosk({atKiosk: KIOSK, markerHtml, newsKind, newsWhen, newsUrl: COLLEGE_NEWS_URL, chat, state, go, runChatAction, buildingLogo, shareOrigin, armIdle,
@@ -1515,11 +1520,14 @@ async function start() {
           void reloadData();
         }
       });
+      // Keep the loading screen until V2's own stylesheet is in (no unstyled flash).
+      await kioskV2.ready;
     } catch (error) {
       console.warn("Kiosk V2 unavailable, using classic view",error);
       document.getElementById("kiosk-v2")?.remove();
       chat.inline = null;
     }
+    v2Loading = false;
   }
   render();
   introduceFloatingButton();
