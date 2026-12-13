@@ -82,6 +82,13 @@ pairs(`
 อ่านข่าวเต็มบนเว็บวิทยาลัย|Read the full story on the college website
 ข่าวทั้งหมด|All news
 ข้อความใหม่|New messages
+โทรศัพท์|Phone
+อีเมล|E-mail
+เว็บไซต์|Website
+ที่อยู่|Address
+สอบถามการสมัคร วันรับสมัคร และเอกสารที่ต้องใช้ ได้ที่งานทะเบียน|Ask the registration office about applying, dates and documents.
+ทางไปงานทะเบียน|Way to registration
+อ่านประวัติ|Read the history
 เปิดกล้องแล้วสแกน QR เพื่ออ่านข่าวจากเว็บไซต์วิทยาลัยเทคนิคสมุทรสงคราม|Scan the QR code with your camera to open the college news page.
 QR ข่าวสารวิทยาลัย|College news QR code
 ติดต่อวิทยาลัย|Contact the college

@@ -9,7 +9,6 @@ import { markup, ui } from "./template.js";
 import {
   bindData,
   routeText,
-  serviceItems,
   search,
   find,
   answer,
@@ -21,7 +20,8 @@ import { unlockAudio } from "../voice.js";
 import { renderMarkdown } from "../markdown.js";
 import { makeBulletin } from "./bulletin.js";
 import { apiPost } from "../api.js";
-import { walkMinutes } from "../directions.js";
+import { buildingHouses, walkMinutes } from "../directions.js";
+import { COLLEGE_FACTS } from "/shared/collegeFacts.js";
 import { placeEn } from "/shared/placeNamesEn.js";
 import { GREETING_PHRASE } from "/shared/speechText.js";
 import { fillQrCodes } from "../qr.js";
@@ -536,14 +536,43 @@ export function mountKiosk({
       );
     $("#resume").onclick = () => conversation(true);
   };
-  $(".servicesList").innerHTML =
-    serviceItems
-      .map(([icon, title, q], i) => {
-        const page = [null, "departments", "news"][i];
-        return `<button ${page ? 'data-view="' + page + '"' : 'data-ask="' + esc(q) + '"'}>${ui[icon]}${esc(title)}${ui["chevron-right"]}</button>`;
-      })
-      .join("") +
-    `<button data-action-name="dept-quiz">${ui["book-open"]}เกมเลือกสาขา${ui["chevron-right"]}</button>`;
+  // 5.3 (U-K8): the services page answers on the spot (phone, e-mail, hours, where to apply)
+  // instead of repeating the menu. Facts come from shared/collegeFacts.js (www.sstc.ac.th data_1547).
+  function renderServices() {
+    const f = COLLEGE_FACTS;
+    const registration = state.buildings.find(b => buildingHouses(b, /งานทะเบียน/));
+    // A phone can call or write with a tap; the kiosk shows the details to note down.
+    const phone = atKiosk ? `<b>${esc(f.phone)}</b>` : `<a href="tel:${esc(f.phone.replace(/\D/g, ""))}">${esc(f.phone)}</a>`;
+    const email = atKiosk ? `<b>${esc(f.email)}</b>` : `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`;
+    const site = atKiosk ? `<b>${esc(f.website)}</b>` : `<a href="https://${esc(f.website)}" target="_blank" rel="noopener">${esc(f.website)}</a>`;
+    const ask = (q, label = "ถามน้องปลาทู") => `<button class="ghost" data-ask="${esc(q)}">${ui["message-circle-more"]}<span>${label}</span></button>`;
+    $(".servicesList").innerHTML = `
+      <article class="service-card">
+        <h2>${ui.phone}<span>ติดต่อวิทยาลัย</span></h2>
+        <dl><dt>โทรศัพท์</dt><dd>${phone}</dd><dt>อีเมล</dt><dd>${email}</dd><dt>เว็บไซต์</dt><dd>${site}</dd><dt>ที่อยู่</dt><dd>${esc(f.address)}</dd></dl>
+      </article>
+      <article class="service-card">
+        <h2>${ui.clock}<span>เวลาทำการ</span></h2>
+        <p class="service-big">${esc(f.officeHours)}</p>
+        ${ask("วิทยาลัยเปิดกี่โมง?")}
+      </article>
+      <article class="service-card">
+        <h2>${ui["file-pen-line"]}<span>สมัครเรียน</span></h2>
+        <p>สอบถามการสมัคร วันรับสมัคร และเอกสารที่ต้องใช้ ได้ที่งานทะเบียน</p>
+        <div class="service-actions">
+          ${registration ? `<button class="primary" data-route="${esc(registration.id)}">${ui.route}<span>ทางไปงานทะเบียน</span></button>` : ""}
+          ${ask("สมัครเรียนอย่างไร?")}
+          <button class="ghost" data-action-name="dept-quiz">${ui["graduation-cap"]}<span>เกมเลือกสาขา</span></button>
+        </div>
+      </article>
+      <article class="service-card">
+        <h2>${ui.university}<span>รู้จักวิทยาลัย</span></h2>
+        <p>ก่อตั้งเมื่อ ${esc(f.founded)}</p>
+        <p>${esc(f.identity)}</p>
+        ${ask("ประวัติวิทยาลัย", "อ่านประวัติ")}
+      </article>`;
+  }
+  renderServices();
   root.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -628,6 +657,7 @@ export function mountKiosk({
     }
     initial = false;
     if (view === "home") log.scrollTop = log.scrollHeight;
+    if (view === "services") renderServices(); // the registration building may have loaded since
     return true;
   }
   chat.inline = { update, fallback, routeText, level };

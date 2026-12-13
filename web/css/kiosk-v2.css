@@ -3566,3 +3566,101 @@ summary {
   width: 1.1em;
   height: 1.1em;
 }
+
+/* 5.3 · services page: cards that carry the answer (phone, hours, where to apply). */
+.servicesList:has(.service-card) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: stretch;
+}
+.service-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  padding: 1.2em 1.3em;
+  border-radius: 1em;
+  background: var(--v-tab);
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+  font-size: 1.05em;
+  line-height: 1.5;
+}
+.service-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 1.2em;
+  color: var(--navy);
+}
+.service-card h2 > .icon {
+  flex: none;
+  width: 2.3em;
+  height: 2.3em;
+  padding: 0.5em;
+  border-radius: 0.7em;
+  background: var(--v-mint);
+  color: var(--teal);
+}
+.service-card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35em 1em;
+  margin: 0;
+}
+.service-card dt {
+  color: var(--sub);
+}
+.service-card dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.service-card a {
+  color: var(--teal);
+  font-weight: 600;
+}
+.service-card .service-big {
+  font-size: 1.6em;
+  font-weight: 700;
+  color: var(--navy);
+}
+.service-card > button,
+.service-actions button {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 44px;
+  padding: 0 1em;
+  margin-top: auto;
+  border-radius: 0.8em;
+  font-size: 0.95em;
+}
+.service-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-top: auto;
+}
+.service-actions button {
+  margin-top: 0;
+}
+.servicesList .service-card button {
+  min-height: 44px;
+  padding: 0 1em;
+  font-size: 0.95em;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  color: var(--navy);
+}
+.servicesList .service-card button.primary {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+.servicesList .service-card button > .icon:first-child {
+  width: 1.15em;
+  height: 1.15em;
+  padding: 0;
+  background: none;
+  color: inherit;
+  border-radius: 0;
+}
