@@ -459,7 +459,7 @@ export async function askCampusChat(history, options = {}) {
     if (remembered) {
       void countAiUse("cache");
       // Asked again: count it (the memory cache is gone after a restart; the database is not).
-      void recordQuestion(lastQuestion, { ...remembered, source: "ai" }, lang);
+      void recordQuestion(lastQuestion, { ...remembered, source: "ai" }, lang, askAgainFor(lastQuestion, options));
       if (options.aiVoice) prepareSpeech(replySpeech(remembered.reply));
       return withFeedback(remembered, lastQuestion, lang, "ai");
     }
@@ -481,7 +481,7 @@ export async function askCampusChat(history, options = {}) {
         (Boolean(options.position) && /เมตร|จุดนี้|คุณอยู่|ใกล้คุณ|from here|you are|metres|meters|\d\s?m\b/i.test(answer.reply));
       void recordQuestion(lastQuestion, kioskOnly ? { ...answer, source: "ai-kiosk" } : answer, lang, answer.source === "ai" && !kioskOnly
         // A new AI answer: ask once more, on its own, to check it before an admin sees it.
-        ? () => answerChat([{ role: "user", content: lastQuestion }], { lang: options.lang, atKiosk: options.atKiosk })
+        ? askAgainFor(lastQuestion, options)
         : null);
       // The browser will read this aloud with the AI voice: start making that voice now.
       if (options.aiVoice) prepareSpeech(replySpeech(answer.reply));
@@ -517,6 +517,9 @@ function userSpotText(place, en) {
     (en ? " (in English: \"from where you are\")" : "")
   );
 }
+
+/** For the learning check (chatLearning.js): the AI answers the question again, on its own. */
+const askAgainFor = (question, options) => () => answerChat([{ role: "user", content: question }], { lang: options.lang, atKiosk: options.atKiosk });
 
 /** All AI tries for one question together (the visitor's wait), in ms. */
 const AI_TOTAL_MS = 12_000;

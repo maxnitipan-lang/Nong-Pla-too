@@ -122,6 +122,10 @@ async function ensureTable() {
     // Tables made by an older version get the newer columns (an error = it is already there).
     .then(async () => {
       for (const column of COLUMNS) await db.execute(sql.raw(`ALTER TABLE \`chat_learned\` ADD COLUMN ${column}`)).catch(() => undefined);
+      // The AI no longer approves its own answers (Dec 2569): answers it approved before go back to
+      // "รอตรวจ" for an admin. approvedBy stays 'ai' so this can be undone:
+      //   UPDATE chat_learned SET status = 'approved' WHERE status = 'new' AND approvedBy = 'ai'
+      await db.execute(sql.raw("UPDATE `chat_learned` SET status = 'new' WHERE status = 'approved' AND approvedBy = 'ai'"));
     })
     .catch((error) => {
       tableReady = null;
@@ -145,7 +149,7 @@ async function load(force = false) {
     try {
       const db = await ensureTable();
       if (!db) return memory;
-      const rows = rowsOf(await db.execute(sql`SELECT * FROM chat_learned WHERE status = 'approved' ORDER BY askCount DESC`));
+      const rows = rowsOf(await db.execute(sql`SELECT * FROM chat_learned WHERE status = 'approved' AND approvedBy <> 'ai' ORDER BY askCount DESC`));
       memory = rows.map((r) => ({ ...r, askCount: Number(r.askCount), digits: digitsOf(r.normalized) }));
       loadedAt = Date.now();
     } catch (error) {
@@ -228,9 +232,15 @@ export async function recordQuestion(question, answer, lang = "th", askAgain = n
         lastSource = VALUES(lastSource),
         unsure = IF(status = 'approved', 0, VALUES(unsure)),
         answer = IF(status = 'new' AND (reusable = 0 OR VALUES(reusable) = 0 OR lastSource <> 'ai'), VALUES(answer), answer)`);
+    // Checked with a second AI call only when a question is asked a second time: one-off questions
+    // cost one Gemini call, not two. The check compares with the answer kept from the first time.
     const header = Array.isArray(result) ? result[0] : result;
-    const isNew = Number(header?.affectedRows ?? 0) === 1;
-    if (isNew && reusable && askAgain) await verify(id, answer, askAgain);
+    const updated = Number(header?.affectedRows ?? 0) === 2;
+    if (updated && reusable && askAgain) {
+      const [row] = rowsOf(await db.execute(sql`SELECT answer, routeTo, askCount, verified, status, lastSource FROM chat_learned WHERE id = ${id}`));
+      if (row && Number(row.askCount) === 2 && row.verified === "pending" && row.status === "new" && row.lastSource === "ai")
+        await verify(id, { reply: row.answer, routeToBuildingId: row.routeTo, source: "ai" }, askAgain);
+    }
   } catch (error) {
     console.warn("[Learn] save failed:", error instanceof Error ? error.message : error);
   }
@@ -294,15 +304,11 @@ async function verify(id, first, askAgain) {
   } catch {
     /* the AI is busy: stays "pending" (the admin can still judge it) */
   }
-  // Same facts twice and a real answer (not "ไม่มีข้อมูล"): the AI approves it itself.
-  const selfApprove = verdict === "agree" && !isUnsure(first) ? 1 : 0;
+  // "agree" only marks it for the admin ("AI ตอบตรงกัน 2 ครั้ง"): the same answer twice shows the AI is
+  // consistent, not that it is right, so only an admin approval puts an answer in use.
   try {
     const db = await ensureTable();
     await db?.execute(sql`UPDATE chat_learned SET verified = ${verdict}, unsure = IF(${verdict} = 'mismatch', 1, unsure) WHERE id = ${id}`);
-    // Separate statements: databases differ on whether one SET sees another's new value.
-    if (selfApprove)
-      await db?.execute(sql`UPDATE chat_learned SET status = 'approved', approvedBy = 'ai' WHERE id = ${id} AND status = 'new' AND disputes = 0`);
-    if (selfApprove) forgetLearnedCache();
   } catch {
     /* best effort */
   }
@@ -334,14 +340,13 @@ export async function writeMissingAnswers(draft, limit = 5) {
         continue;
       }
       await db.execute(sql`UPDATE chat_learned SET answer = ${a.reply}, routeTo = ${a.routeToBuildingId ?? null}, action = ${a.action ?? null},
-        status = 'approved', approvedBy = 'ai', verified = 'agree', unsure = 0, reusable = 1, lastSource = 'ai' WHERE id = ${r.id} AND status = 'new'`);
+        verified = 'agree', unsure = 0, reusable = 1, lastSource = 'ai' WHERE id = ${r.id} AND status = 'new'`);
       written++;
     } catch (error) {
       console.warn("[Learn] AI writing failed:", error instanceof Error ? error.message : error);
       break; // the AI is busy again: try the rest next time (they are still aiTried = 0)
     }
   }
-  if (written) forgetLearnedCache();
   return { tried: rows.length, written };
 }
 

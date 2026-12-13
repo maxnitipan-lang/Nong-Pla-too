@@ -43,7 +43,9 @@ function stateOf(r) {
   if (r.reusable && r.lastSource === "ai")
     return r.verified === "mismatch"
       ? { key: "check", badge: "รอตรวจ · AI ตอบไม่ตรงกัน", tone: "warn", hint: "คำตอบอาจผิด แนะนำให้เขียนใหม่" }
-      : { key: "check", badge: "รอตรวจ", tone: "warn", hint: "อ่านคำตอบ ถ้าถูกกด “ใช้คำตอบนี้”" };
+      : r.verified === "agree"
+        ? { key: "check", icon: "bot", badge: "รอตรวจ · AI ตอบตรงกัน 2 ครั้ง", tone: "warn", hint: "AI ตอบเหมือนเดิม 2 ครั้ง (ยังไม่แปลว่าถูก) อ่านแล้วถ้าถูกกด “ใช้คำตอบนี้”" }
+        : { key: "check", badge: "รอตรวจ", tone: "warn", hint: "อ่านคำตอบ ถ้าถูกกด “ใช้คำตอบนี้”" };
   return { key: "fine", badge: "ตอบได้แล้ว", tone: "grey", hint: "ตอบด้วยคำตอบที่มีอยู่ ไม่ต้องทำอะไร" };
 }
 
