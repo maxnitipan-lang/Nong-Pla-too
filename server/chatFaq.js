@@ -89,8 +89,16 @@ const NOT_LOCATION = plain(/อยากเรียน|สมัคร|ต่�
 /** Generic words stripped from names so "สาขาวิชาช่างยนต์" also matches "ช่างยนต์". */
 const GENERIC = plain(/^(สาขาวิชา|สาขา|หมวดวิชา|อาคาร|ตึก|งาน|ฝ่าย|ห้อง)/);
 
-/** Names people may use for a building: full name, pin name, its parts, departments inside. */
+/** Keys per building object (the building list is cached for a minute, so the same objects come back). */
+const keysCache = new WeakMap();
 function buildingKeys(building) {
+  let keys = keysCache.get(building);
+  if (!keys) keysCache.set(building, (keys = computeBuildingKeys(building)));
+  return keys;
+}
+
+/** Names people may use for a building: full name, pin name, its parts, departments inside. */
+function computeBuildingKeys(building) {
   const names = [
     building.name,
     building.name.replace(/\s*ปี$/, ""), // "อาคาร 85 ปี" is also just "อาคาร 85"
@@ -202,6 +210,34 @@ function buildingAnswer(question, buildings, kiosk) {
 const QUESTION_WORDS = plain(/ห้อง|อยู่|ไหน|ยังไง|ไหม|อยาก|ต้องการ|ขอ|บอก|ทางไป|พาไป|ไป|ที่|มี|คือ|อะไร|เมื่อไร|กี่/g);
 const topicOf = text => text.replace(QUESTION_WORDS, "");
 
+/** Character pairs of a text, counted: { counts, size } — for comparing against many texts. */
+function pairCounts(text) {
+  const counts = new Map();
+  const pairs = bigrams(text);
+  for (const g of pairs) counts.set(g, (counts.get(g) ?? 0) + 1);
+  return { counts, size: pairs.length };
+}
+
+/** similarity() for two texts whose pairs were counted in advance (same result, much faster). */
+function pairSimilarity(a, b, textA, textB) {
+  if (!textA || !textB) return 0;
+  if (textA === textB) return 1;
+  let shared = 0;
+  for (const [g, n] of a.counts) shared += Math.min(n, b.counts.get(g) ?? 0);
+  return (2 * shared) / (a.size + b.size);
+}
+
+/** Every sample question, normalised once (normalising ~2,000 questions per ask took ~13 ms). */
+let questionIndex = null;
+const indexOfQuestions = () =>
+  (questionIndex ??= ENTRIES.flatMap(entry =>
+    entry.questions.map(q => {
+      const other = normalizeQuestion(q);
+      const otherSubject = topicOf(other);
+      return { entry, other, otherSubject, otherDigits: other.match(/\d+/g)?.join(","), pairs: pairCounts(other), subjectPairs: pairCounts(otherSubject) };
+    })
+  ));
+
 /** Best-matching Q&A entry and its score. */
 export function bestFaqMatch(question) {
   const text = normalizeQuestion(question);
@@ -209,20 +245,17 @@ export function bestFaqMatch(question) {
   let best = null;
   const subject = topicOf(text);
   const digits = text.match(/\d+/g)?.join(",");
-  for (const entry of ENTRIES) {
-    for (const q of entry.questions) {
-      const other = normalizeQuestion(q);
-      // "ห้องน้ำอยู่ไหน" shares "ห้อง…อยู่ไหน" with "ห้องผออยู่ไหน" — the subject must match too.
-      const otherSubject = topicOf(other);
-      if (subject && otherSubject && similarity(subject, otherSubject) < 0.4) continue;
-      // A bare word is too vague for a narrower question: "สมัคร" alone is not "สมัคร รด".
-      if (subject && subject.length <= 6 && otherSubject.length - subject.length >= 2 && otherSubject.includes(subject)) continue;
-      const score = similarity(text, other);
-      // Different numbers = a different thing: "อาคาร 85 ปี" is not "อาคาร 8", "ม.3" is not "ม.6".
-      const otherDigits = other.match(/\d+/g)?.join(",");
-      if (digits && otherDigits && digits !== otherDigits) continue;
-      if (!best || score > best.score) best = { entry, score };
-    }
+  const textPairs = pairCounts(text);
+  const subjectPairs = pairCounts(subject);
+  for (const { entry, other, otherSubject, otherDigits, pairs, subjectPairs: otherSubjectPairs } of indexOfQuestions()) {
+    // "ห้องน้ำอยู่ไหน" shares "ห้อง…อยู่ไหน" with "ห้องผออยู่ไหน" — the subject must match too.
+    if (subject && otherSubject && pairSimilarity(subjectPairs, otherSubjectPairs, subject, otherSubject) < 0.4) continue;
+    // A bare word is too vague for a narrower question: "สมัคร" alone is not "สมัคร รด".
+    if (subject && subject.length <= 6 && otherSubject.length - subject.length >= 2 && otherSubject.includes(subject)) continue;
+    // Different numbers = a different thing: "อาคาร 85 ปี" is not "อาคาร 8", "ม.3" is not "ม.6".
+    if (digits && otherDigits && digits !== otherDigits) continue;
+    const score = pairSimilarity(textPairs, pairs, text, other);
+    if (!best || score > best.score) best = { entry, score };
   }
   return best;
 }
