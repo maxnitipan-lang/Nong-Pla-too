@@ -25,3 +25,10 @@ noise floor catches up; that audio goes to the AI, whose new prompt says to tran
 near the mic and to return nothing when unclear. Not tested with the real AI.
 
 Unit tests: shared/listening.test.js (23 tests: detector cases + filler words). Full suite 417/417.
+
+Live check after deploy (155a77d live 16:43 UTC, https://nong-pla-too.onrender.com, same method, STT request intercepted):
+- /js/voice.js and /js/chat.js served the new code (highpass2, createSpeechDetector, isNoiseTranscript, KIOSK_HANDS_FREE_ROUNDS)
+- A quiet room + 2 s voice: ended 4013 ms, sent 3.07 s
+- B one click only: ended 7099 ms, sent nothing
+- C loud hum + 2 s voice: ended 4014 ms, sent 3.07 s
+Still not tested: real voices, the iPad microphone, the new AI prompt with real audio.
