@@ -26,6 +26,7 @@ import { clearStoredAnswers, countAiUse, getStoredAnswer, storeAnswer } from "./
 import { getCampusBuildings, getCampusNews, getCampusSettings } from "./db.js";
 import { geminiHeaders, geminiOrigin } from "./geminiProxy.js";
 import { asksAboutPlace, cleanPosition, describePlace, usableSpot, whereAmIAnswer } from "./userPlace.js";
+import { addTiming, timed } from "./timing.js";
 
 /** The words the browser will ask the AI voice for (chat.js speakReply → voice.js speak), made in advance. */
 const replySpeech = (reply) => spokenText(voiceSummary(reply, undefined, isEnglishText(reply)));
@@ -400,7 +401,7 @@ export async function askCampusChat(history, options = {}) {
   // "ตอนนี้ฉันอยู่ตรงไหน": worked out from the GPS (or the kiosk's spot) — no AI, never recorded or remembered.
   if (!options.correcting) {
     try {
-      const [buildings, settings] = await Promise.all([getCampusBuildings(), getCampusSettings()]);
+      const [buildings, settings] = await timed("db", Promise.all([getCampusBuildings(), getCampusSettings()]));
       const here = whereAmIAnswer(lastQuestion, buildings, { position, kiosk: options.atKiosk ? settings.kiosk : null, en: lang === "en", atKiosk: options.atKiosk });
       if (here) return here;
     } catch (error) {
@@ -409,7 +410,7 @@ export async function askCampusChat(history, options = {}) {
   }
   try {
     const slot = options.correcting ? null : cacheSlot(history, options);
-    const remembered = cachedAnswer(slot) ?? (await storedAnswer(slot));
+    const remembered = await timed("cache", async () => cachedAnswer(slot) ?? (await storedAnswer(slot)));
     if (remembered) {
       void countAiUse("cache");
       // Asked again: count it (the memory cache is gone after a restart; the database is not).
@@ -480,7 +481,7 @@ async function answerChat(history, options) {
 
 ${answer.reply}` };
   }
-  const [buildings, news, settings] = await Promise.all([getCampusBuildings(), getCampusNews(), getCampusSettings()]);
+  const [buildings, news, settings] = await timed("db", Promise.all([getCampusBuildings(), getCampusNews(), getCampusSettings()]));
 
   // Greetings, common and off-topic questions, "where is X": answer from the
   // ready-made set — instant, and no AI tokens spent.
@@ -490,7 +491,7 @@ ${answer.reply}` };
   const kiosk = options.atKiosk ? settings.kiosk : spot && { lat: spot.lat, lng: spot.lng };
   // An answer an admin approved for this question comes first, even before the ready answers
   // (the admin may have written a better one). No AI tokens.
-  const learned = options.correcting ? null : await learnedAnswer(lastUser, options.lang === "en" ? "en" : "th").catch(() => null);
+  const learned = options.correcting ? null : await timed("learned", learnedAnswer(lastUser, options.lang === "en" ? "en" : "th").catch(() => null));
   if (learned) {
     const reply = options.spoken
       ? learned.reply.replace(/\*\*/g, "").replace(/\n\s*[-•]\s+/g, " · ").replace(/\n+/g, " ").trim()
@@ -498,7 +499,9 @@ ${answer.reply}` };
     return { ...learned, reply };
   }
   // A correction ("ไม่ใช่นะ") goes straight to the AI, which checks it against the data.
+  const faqStart = performance.now();
   const ready = options.correcting ? null : englishReady(answerFromFaq(lastUser, buildings, settings, kiosk), options);
+  addTiming("faq", performance.now() - faqStart);
   if (ready) {
     // Spoken: no bold or bullet marks (they're read out or sound odd) — list lines become one sentence.
     const reply = options.spoken
@@ -568,6 +571,7 @@ ${answer.reply}` };
     // timeout the tRPC call hangs forever and the chat spinner never clears.
     // The signal also aborts a stalled body read below. Shorter while backups remain.
     const signal = AbortSignal.timeout(isLast ? 30_000 : 15_000);
+    const geminiStart = performance.now();
     try {
       res = await fetch(`${CHAT_BASE_URL}/chat/completions`, {
         method: "POST",
@@ -585,6 +589,7 @@ ${answer.reply}` };
         : error instanceof Error
           ? error.message
           : "unknown network error";
+      addTiming("gemini-failed", performance.now() - geminiStart);
       restAttempt(attempt, 2 * 60_000);
       void countAiUse("failed");
       continue;
@@ -594,6 +599,7 @@ ${answer.reply}` };
       let data;
       try {
         data = await res.json();
+        addTiming("gemini", performance.now() - geminiStart);
       } catch (error) {
         lastNetworkError = signal.aborted
           ? "หมดเวลารอ AI ตอบกลับ"

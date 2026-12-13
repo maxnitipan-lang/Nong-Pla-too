@@ -3,6 +3,7 @@ import { z } from "zod";
 import { COOKIE_NAME } from "../shared/const.js";
 import { adminRouter } from "./adminRouter.js";
 import { askCampusChat, isChatConfigured } from "./chat.js";
+import { serverTimingHeader, timingLogLine, withTiming } from "./timing.js";
 import { markDisputed } from "./chatLearning.js";
 import { countAiUse } from "./aiStore.js";
 import { isAiSource, readFeedbackToken } from "./chatFeedback.js";
@@ -223,7 +224,13 @@ export const appRouter = router({
           throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "ถามถี่เกินไป รอสักครู่แล้วถามใหม่นะคะ" });
         }
         try {
-          return await askCampusChat(input.messages, { spoken: input.spoken, atKiosk: input.atKiosk, aiVoice: input.aiVoice, lang: input.lang, position: input.position });
+          const { result, timing } = await withTiming(() =>
+            askCampusChat(input.messages, { spoken: input.spoken, atKiosk: input.atKiosk, aiVoice: input.aiVoice, lang: input.lang, position: input.position })
+          );
+          // Step times only (no question text): Server-Timing for the browser's network panel, one log line for Render.
+          if (!ctx.res?.headersSent) ctx.res?.setHeader?.("Server-Timing", serverTimingHeader(timing));
+          console.log(`[chat] ${result?.source ?? "other"} ${timingLogLine(timing)}`);
+          return result;
         } catch (error) {
           throw new TRPCError({
             code: "INTERNAL_SERVER_ERROR",
