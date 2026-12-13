@@ -3453,3 +3453,32 @@ summary {
   width: 100%;
   height: 100%;
 }
+
+/* --- UI bug fixes --- */
+/* The mascot image painted over the sound button and status pill (side chat). */
+#sound,
+.state {
+  z-index: 3;
+}
+/* Route steps: read from the left, not centred. */
+.steps button {
+  justify-content: flex-start;
+}
+/* "ถามน้องปลาทู" is an action, not the current page: outline it so it isn't
+   read as a second selected tab. */
+#askHere {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--teal);
+}
+#askHere:hover {
+  background: var(--v-mint);
+}
+/* Tablet portrait: five menu buttons in one row (the fifth wrapped under the bar). */
+@media (min-width: 591px) and (max-width: 860px) {
+  .bar nav:has(#askHere:not([hidden])) {
+    grid-template-columns: 48px repeat(4, minmax(0, 1fr));
+  }
+  .bar nav:has(#askHere:not([hidden])) #homeButton span {
+    display: none;
+  }
+}
