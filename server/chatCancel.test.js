@@ -47,3 +47,16 @@ describe("a stuck or cancelled AI call", () => {
     expect(ai.calls).toBe(1);
   });
 });
+
+describe("what is sent to the AI", () => {
+  it("masks the visitor's phone number and keeps the question", async () => {
+    const chat = await loadChat();
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: "ติดต่องานทะเบียนได้เลยครับ" } }] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await chat.askCampusChat([{ role: "user", content: "ฝากให้ครูโทรกลับเบอร์ 081-234-5678 เรื่องสมัครเรียนทวิภาคีหน่อยครับ" }]);
+    const sent = fetchMock.mock.calls.filter(([url]) => String(url).includes("chat/completions")).map(([, init]) => init.body).join("");
+    expect(sent).toContain("[เบอร์โทร]");
+    expect(sent).not.toContain("234-5678");
+    expect(sent).toContain("ทวิภาคี");
+  });
+});

@@ -28,6 +28,7 @@ import { getCampusBuildings, getCampusNews, getCampusSettings } from "./db.js";
 import { geminiHeaders, geminiOrigin } from "./geminiProxy.js";
 import { asksAboutPlace, cleanPosition, describePlace, usableSpot, whereAmIAnswer } from "./userPlace.js";
 import { addTiming, timed } from "./timing.js";
+import { maskPersonal } from "./personalData.js";
 
 /** The words the browser will ask the AI voice for (chat.js speakReply → voice.js speak), made in advance. */
 const replySpeech = (reply) => spokenText(voiceSummary(reply, undefined, isEnglishText(reply)));
@@ -580,7 +581,11 @@ ${answer.reply}` };
 
   // Keep only the last few user/assistant turns; the system prompt is rebuilt
   // fresh so the model always has current building/news data.
-  const turns = history.filter(m => m.role === "user" || m.role === "assistant").slice(-10);
+  // Personal phone / ID card / email the visitor typed are not needed for the answer: masked before Gemini.
+  const turns = history
+    .filter(m => m.role === "user" || m.role === "assistant")
+    .slice(-10)
+    .map(m => (m.role === "user" ? { ...m, content: maskPersonal(m.content) } : m));
   // Answers an admin checked and approved: trusted knowledge for similar questions.
   const [notes, knowledge] = await Promise.all([adminNotes(options.lang === "en" ? "en" : "th").catch(() => ""), knowledgeLines()]);
   const notesText = notes ? `\n\nความรู้ที่แอดมินวิทยาลัยตรวจและยืนยันแล้ว (เชื่อถือได้ ใช้ตอบคำถามที่คล้ายกัน):\n${notes}` : "";
