@@ -1026,3 +1026,6 @@
   .platoo-ui.platoo-ui #location-note { font-size: 13px; }
   .platoo-ui.platoo-ui .leaflet-pin em { font-size: 12px; }
 }
+
+/* "AI may be wrong" under the chat box (S6). */
+.platoo-chat .ai-note { margin: 6px 4px 0; padding-bottom: env(safe-area-inset-bottom); font-size: 12px; line-height: 1.4; color: var(--muted, #5b6b7b); text-align: center; }

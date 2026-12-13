@@ -3511,3 +3511,12 @@ summary {
   display: block;
   height: 76px;
 }
+
+/* "AI may be wrong" under the question box (S6). */
+.ai-note {
+  margin: 0.4em 0 0;
+  font-size: max(12px, 0.62em);
+  line-height: 1.4;
+  color: var(--sub);
+  text-align: center;
+}

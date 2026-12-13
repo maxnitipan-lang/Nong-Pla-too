@@ -429,6 +429,7 @@ export class PlatooChat {
           <input placeholder="พิมพ์คำถามที่นี่ เช่น ห้องน้ำอยู่ไหน" aria-label="พิมพ์คำถาม" />
           <button type="submit" aria-label="ส่งข้อความ" disabled>${raw(icon("send"))}</button>
         </form>
+        <p class="ai-note">น้องปลาทูเป็น AI อาจตอบผิดได้ · เรื่องสำคัญ เช่น การสมัคร โปรดตรวจกับวิทยาลัยอีกครั้ง</p>
       </aside>`;
     this.input = this.el.querySelector(".chat-input input");
     this.sendButton = this.el.querySelector(".chat-input button[type=submit]");
