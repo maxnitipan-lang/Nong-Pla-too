@@ -42,6 +42,7 @@ const phases = {
 };
 export function mountKiosk({
   atKiosk = true, // false: the same V2 page on a phone (no tap-to-start, no reset, no forced voice)
+  installer = null, // phone only: the "add to home screen" offer (state lives in app.js)
   markerHtml,
   newsUrl,
   newsKind,
@@ -573,6 +574,34 @@ export function mountKiosk({
       </article>`;
   }
   renderServices();
+
+  // Phone: offer to install the app (Android/Chrome gives a prompt; iPhone needs Share → Add to Home Screen).
+  function refreshInstall() {
+    $("#install")?.remove();
+    if (!installer || installer.dismissed()) return;
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (!installer.canPrompt() && !ios) return;
+    $("#intro").insertAdjacentHTML("afterbegin", `<div id="install" class="install-bar">
+      <img src="/icons/icon-192.png" width="40" height="40" alt="">
+      <p><strong>ติดตั้งแอปน้องปลาทู</strong><span>${installer.canPrompt() ? "เปิดจากหน้าจอโฮมได้ทันที" : "แตะ แชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”"}</span></p>
+      ${installer.canPrompt() ? `<button class="primary" data-install>ติดตั้ง</button>` : ""}
+      <button class="install-close" data-install-close aria-label="ไม่ต้องติดตั้ง">${ui.x}</button>
+    </div>`);
+    const bar = $("#install");
+    bar.querySelector("[data-install]")?.addEventListener("click", async () => {
+      await installer.install();
+      refreshInstall();
+    });
+    bar.querySelector("[data-install-close]").addEventListener("click", () => {
+      installer.dismiss();
+      refreshInstall();
+    });
+  }
+  refreshInstall();
+  window.addEventListener("appinstalled", () => {
+    installer?.dismiss();
+    refreshInstall();
+  });
   root.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -658,6 +687,7 @@ export function mountKiosk({
     initial = false;
     if (view === "home") log.scrollTop = log.scrollHeight;
     if (view === "services") renderServices(); // the registration building may have loaded since
+    if (view === "home") refreshInstall(); // Chrome's install offer may have arrived since
     return true;
   }
   chat.inline = { update, fallback, routeText, level };

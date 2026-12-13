@@ -1513,7 +1513,13 @@ async function start() {
     v2Loading = true;
     try {
       const { mountKiosk } = await import("./kiosk/main.js");
-      kioskV2 = mountKiosk({atKiosk: KIOSK, markerHtml, newsKind, newsWhen, newsUrl: COLLEGE_NEWS_URL, chat, state, go, runChatAction, buildingLogo, shareOrigin, armIdle,
+      kioskV2 = mountKiosk({atKiosk: KIOSK, markerHtml,
+        installer: KIOSK ? null : {
+          canPrompt: () => !!state.installPrompt,
+          dismissed: () => state.installDismissed,
+          install: () => actions.install(),
+          dismiss: () => actions["install-dismiss"](),
+        }, newsKind, newsWhen, newsUrl: COLLEGE_NEWS_URL, chat, state, go, runChatAction, buildingLogo, shareOrigin, armIdle,
         network: nav.network, onReset() {
           Object.assign(state, { selectedId:null, query:"", openDepartment:null, openNews:null, newsKind:"", deptGroup:"", deptQuiz:null, view:"home" });
           go("home");

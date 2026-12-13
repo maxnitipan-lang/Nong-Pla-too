@@ -89,6 +89,9 @@ pairs(`
 สอบถามการสมัคร วันรับสมัคร และเอกสารที่ต้องใช้ ได้ที่งานทะเบียน|Ask the registration office about applying, dates and documents.
 ทางไปงานทะเบียน|Way to registration
 อ่านประวัติ|Read the history
+ติดตั้งแอปน้องปลาทู|Install the Nong Platoo app
+เปิดจากหน้าจอโฮมได้ทันที|Open it straight from your home screen
+ติดตั้ง|Install
 เปิดกล้องแล้วสแกน QR เพื่ออ่านข่าวจากเว็บไซต์วิทยาลัยเทคนิคสมุทรสงคราม|Scan the QR code with your camera to open the college news page.
 QR ข่าวสารวิทยาลัย|College news QR code
 ติดต่อวิทยาลัย|Contact the college

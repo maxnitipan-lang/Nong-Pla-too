@@ -3664,3 +3664,40 @@ summary {
   color: inherit;
   border-radius: 0;
 }
+
+/* Phone: "install the app" bar at the top of the home panel. */
+.install-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  margin-bottom: 0.9em;
+  padding: 0.6em 0.7em;
+  border-radius: 0.9em;
+  background: var(--v-mint);
+  border: 1px solid var(--line);
+}
+.install-bar img {
+  flex: none;
+  border-radius: 0.6em;
+}
+.install-bar p {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9em;
+  line-height: 1.35;
+}
+.install-bar p span {
+  color: var(--sub);
+}
+.install-bar button {
+  min-height: 40px;
+  padding: 0 0.9em;
+  border-radius: 0.7em;
+}
+.install-bar .install-close {
+  min-width: 40px;
+  padding: 0;
+  background: none;
+  color: var(--sub);
+}
