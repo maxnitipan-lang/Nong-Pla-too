@@ -463,6 +463,8 @@ export async function askCampusChat(history, options = {}) {
       return withFeedback(remembered, lastQuestion, lang, "ai");
     }
     let answer = await answerChat(history, options);
+    // The visitor left while the AI was answering: nobody reads it, so don't record it or make its voice.
+    if (options.signal?.aborted) return answer;
     // Asked in English → the whole answer in English (drop any Thai name the AI still added).
     if (options.lang === "en") answer = { ...answer, reply: englishOnly(answer.reply) };
     // "ไม่รู้จะเรียนสาขาไหน": whatever the answer, offer the program quiz button.
@@ -488,6 +490,7 @@ export async function askCampusChat(history, options = {}) {
     if (options.aiVoice) prepareSpeech(replySpeech(answer.reply));
     return answer;
   } catch (error) {
+    if (error instanceof ChatCancelled || options.signal?.aborted) return { reply: "", routeToBuildingId: null, source: "cancelled" };
     const message = error instanceof Error ? error.message : String(error);
     console.warn("[Chat] AI answer failed:", message);
     if (/GEMINI_API_KEY/.test(message)) {
@@ -512,6 +515,17 @@ function userSpotText(place, en) {
     `\nระยะ "ห่างจากจุดนี้" ในรายการอาคารด้านบนคือระยะจากตัวผู้ใช้ ใช้ตอบเรื่องระยะทาง ทิศ หรือที่ที่ใกล้ที่สุด และพูดว่า "จากจุดที่คุณอยู่"` +
     (en ? " (in English: \"from where you are\")" : "")
   );
+}
+
+/** All AI tries for one question together (the visitor's wait), in ms. */
+const AI_TOTAL_MS = 12_000;
+
+/** The visitor closed the page or asked something else: stop, record nothing, make no voice. */
+export class ChatCancelled extends Error {
+  constructor() {
+    super("ผู้ใช้ยกเลิกคำถาม");
+    this.name = "ChatCancelled";
+  }
 }
 
 async function answerChat(history, options) {
@@ -605,7 +619,16 @@ ${answer.reply}` };
   // while others answer fine — so a busy / out-of-quota model hands over to the next one.
   // With several keys, an out-of-quota key hands over to the next key for the same model.
   const attempts = attemptsToTry();
+  // The visitor should never wait more than AI_TOTAL_MS for all the tries together; after that
+  // they get the "busy" answer (or a close ready answer). options.signal = the visitor gave up.
+  const deadline = Date.now() + (options.totalMs ?? AI_TOTAL_MS);
   for (let i = 0; i < attempts.length; i++) {
+    if (options.signal?.aborted) throw new ChatCancelled();
+    const timeLeft = deadline - Date.now();
+    if (timeLeft < 500) {
+      lastNetworkError = "หมดเวลารอ AI ตอบกลับ";
+      break;
+    }
     const attempt = attempts[i];
     const { model } = attempt;
     const isLast = i === attempts.length - 1;
@@ -615,7 +638,8 @@ ${answer.reply}` };
     // Gemini can hold the connection open without ever responding; without a
     // timeout the tRPC call hangs forever and the chat spinner never clears.
     // The signal also aborts a stalled body read below. Shorter while backups remain.
-    const signal = AbortSignal.timeout(isLast ? 30_000 : 15_000);
+    const timeout = AbortSignal.timeout(Math.min(isLast ? 30_000 : 15_000, timeLeft));
+    const signal = options.signal ? AbortSignal.any([timeout, options.signal]) : timeout;
     const geminiStart = performance.now();
     try {
       res = await fetch(`${CHAT_BASE_URL}/chat/completions`, {
@@ -629,6 +653,7 @@ ${answer.reply}` };
         signal,
       });
     } catch (error) {
+      if (options.signal?.aborted) throw new ChatCancelled();
       lastNetworkError = signal.aborted
         ? "หมดเวลารอ AI ตอบกลับ"
         : error instanceof Error

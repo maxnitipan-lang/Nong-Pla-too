@@ -224,8 +224,13 @@ export const appRouter = router({
           throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "ถามถี่เกินไป รอสักครู่แล้วถามใหม่นะคะ" });
         }
         try {
+          // The visitor closed the page or the browser cancelled the request: stop the AI work too.
+          const cancel = new AbortController();
+          ctx.res?.on?.("close", () => {
+            if (!ctx.res.writableEnded) cancel.abort();
+          });
           const { result, timing } = await withTiming(() =>
-            askCampusChat(input.messages, { spoken: input.spoken, atKiosk: input.atKiosk, aiVoice: input.aiVoice, lang: input.lang, position: input.position })
+            askCampusChat(input.messages, { spoken: input.spoken, atKiosk: input.atKiosk, aiVoice: input.aiVoice, lang: input.lang, position: input.position, signal: cancel.signal })
           );
           // Step times only (no question text): Server-Timing for the browser's network panel, one log line for Render.
           if (!ctx.res?.headersSent) ctx.res?.setHeader?.("Server-Timing", serverTimingHeader(timing));
