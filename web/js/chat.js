@@ -569,6 +569,8 @@ export class PlatooChat {
       // or keyboard the text box gets it (ready to type); on touch screens the panel itself does, so
       // the phone keyboard does not pop up over the answer.
       if (s.open) {
+        const box = part("messages");
+        requestAnimationFrame(() => box.scrollTo({ top: box.scrollHeight }));
         this.returnFocus = document.activeElement;
         const target = matchMedia("(pointer: fine)").matches ? this.input : panel;
         requestAnimationFrame(() => target.focus({ preventScroll: true }));
@@ -591,7 +593,10 @@ export class PlatooChat {
     if (changed("messages", "interim", "phase", "aiVoice", "deviceVoiceName", "settings")) { // settings: the voice (and so ค่ะ/ครับ) may change
       const box = part("messages");
       box.innerHTML = this.messagesHtml();
-      box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
+      // Reading scrollHeight makes the browser lay out the whole page at once. While the chat is
+      // closed (e.g. when the page starts) that cost ~0.9 s on a slow phone for nothing: the chat
+      // scrolls to the newest message when it opens instead.
+      if (s.open) box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
     }
     if (changed("phase", "notice", "micState", "showMicHelp", "aiVoice", "serverStt", "settings")) part("voice").innerHTML = this.voiceHtml();
     if (changed("phase")) {
