@@ -16,6 +16,7 @@ import { createContext } from "./context.js";
 import { registerOAuthRoutes } from "./oauth.js";
 import { registerStorageProxy } from "./storageProxy.js";
 import { proxyCheck, trustProxyHops } from "./proxyTrust.js";
+import { isAdminApi } from "./bodyLimit.js";
 
 function isPortAvailable(port) {
   return new Promise(resolve => {
@@ -52,8 +53,14 @@ async function startServer() {
     res.setHeader("Permissions-Policy", "microphone=(self), geolocation=(self), camera=()");
     next();
   });
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  // Body size by kind of API: only the admin panel sends big bodies (PDF up to 20 MB as base64,
+  // images, building imports). Everything public (chat, feedback, sign-in) fits well under 1 MB,
+  // so an oversized public request is refused (413) before it is read into memory.
+  const bodyLimit = req => (isAdminApi(req.path) ? "30mb" : "1mb");
+  const jsonParsers = { "30mb": express.json({ limit: "30mb" }), "1mb": express.json({ limit: "1mb" }) };
+  const formParsers = { "30mb": express.urlencoded({ limit: "30mb", extended: true }), "1mb": express.urlencoded({ limit: "1mb", extended: true }) };
+  app.use((req, res, next) => jsonParsers[bodyLimit(req)](req, res, next));
+  app.use((req, res, next) => formParsers[bodyLimit(req)](req, res, next));
 
   registerStorageProxy(app);
   registerOAuthRoutes(app);
