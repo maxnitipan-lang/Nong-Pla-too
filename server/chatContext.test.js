@@ -57,3 +57,19 @@ describe("routeReply: an AI-opened route always names the building", () => {
     expect(routeReply("", target, CAMPUS_BUILDINGS, null)).toMatch(/ช่างยนต์.*เปิดแผนที่เส้นทาง/);
   });
 });
+
+import { promptTopics } from "./chat.js";
+
+describe("promptTopics: only the data a conversation needs goes to the AI", () => {
+  const topics = (...q) => [...(promptTopics(chat(...q)) ?? ["ALL"])].sort();
+  it.each([
+    [["อธิบายความต่างของสาขาไอทีกับเทคนิคคอมพิวเตอร์"], ["study"]],
+    [["รอบโควตาปี 2570 ต้องใช้เอกสารอะไรบ้าง"], ["admission"]],
+    [["ห้องพยาบาลอยู่ชั้นไหน"], ["place"]],
+    [["อยากรู้ว่าเดือนนี้มีกิจกรรมอะไรบ้าง"], ["news"]],
+    [["วันนี้รู้สึกเหนื่อยจัง"], []],
+    [["มีสาขาบัญชีไหม", "จบแล้วทำงานอะไร"], ["study"]],
+  ])("%j → %j", (questions, expected) => {
+    expect(topics(...questions)).toEqual(expected);
+  });
+});

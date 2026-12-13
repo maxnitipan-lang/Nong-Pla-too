@@ -113,9 +113,37 @@ function departmentLines(buildings) {
 /** Questions about people (teachers, who to contact): only then is the long staff list sent. */
 const ABOUT_PEOPLE = /ครู|อาจารย์|ใคร|หัวหน้า|ติดต่อ|ชื่อ|ทุน|ผู้อำนวยการ|ผอ|รอง|ดูแล|รับผิดชอบ|พบ|คุยกับ/;
 
-function buildSystemPrompt(buildings, news, settings, spoken = false, kiosk = null, aboutPeople = false, knowledge = null) {
+// ---------------------------------------------------------------- prompt by topic
+// The whole college data is ~11,700 tokens. Most questions need only part of it, so with
+// PROMPT_TRIM on (default; PROMPT_TRIM=0 in Render turns it off) sections the conversation is
+// not about are cut to one-line summaries. A question that fits no topic gets everything.
+const PROMPT_TRIM = process.env.PROMPT_TRIM !== "0";
+const TOPIC_TESTS = {
+  place: q => asksAboutPlace(q) || /ห้อง|อาคาร|ตึก|ชั้น|โรงอาหาร|ห้องน้ำ|สุขา|ลานจอด|จอดรถ|room|building|floor/i.test(q),
+  admission: q => /สมัคร|รับ(สมัคร|กี่|นักเรียน|นักศึกษา)|โควตา|เอกสาร|ม\.?\s?[36]|ปวช|ปวส|เกรด|คุณสมบัติ|เรียนต่อ|ค่าเทอม|ค่าสมัคร|กำหนดการ|สัมภาษณ์|มอบตัว|ทวิภาคี|ทุน|apply|admission|enrol/i.test(q),
+  news: q => /ข่าว|กิจกรรม|ประกาศ|อีเว้นท์|event|news|ล่าสุด|เมื่อไหร่|วันไหน|วันที่/i.test(q),
+  study: q => /สาขา|เรียน|อาชีพ|ทำงาน|จบ|หลักสูตร|แผนก|ช่าง|บัญชี|การตลาด|คอม|ไอที|\bit\b|ไฟฟ้า|อิเล็ก|อาหาร|คหกรรม|ก่อสร้าง|เขียนแบบ|เชื่อม|ยนต์|ดิจิทัล|หุ่นยนต์|major|course|career|study/i.test(q),
+};
+
+/**
+ * Which parts of the college data this conversation needs (null = all of it). A conversation that
+ * fits no topic (small talk, "ก่อตั้งเมื่อไหร่") gets the college facts and the building names only.
+ */
+export function promptTopics(history) {
+  if (!PROMPT_TRIM) return null;
+  const recent = history.filter(m => m.role === "user").slice(-3).map(m => String(m.content ?? ""));
+  return new Set(Object.keys(TOPIC_TESTS).filter(t => recent.some(q => TOPIC_TESTS[t](q))));
+}
+
+function buildSystemPrompt(buildings, news, settings, spoken = false, kiosk = null, aboutPeople = false, knowledge = null, topics = null) {
+  const wants = topic => !topics || topics.has(topic);
   const buildingLines = buildings
     .map(b => {
+      // Not about places: name and what is inside only (enough to name it and open a route).
+      if (!wants("place")) {
+        const inside = (b.departments ?? []).map(d => d.name).filter(Boolean).join(", ");
+        return `- id:${b.id} | ${b.name}${inside && inside !== b.name ? ` | ${inside}` : ""}`;
+      }
       // Rooms per floor + kiosk departments, so "สาขา X อยู่ไหน" can be answered.
       const floors = b.floorsDetail
         .filter(f => f.rooms.length)
@@ -159,17 +187,17 @@ function buildSystemPrompt(buildings, news, settings, spoken = false, kiosk = nu
     buildingLines || "(ยังไม่มีข้อมูล)",
     "",
     "== สาขาวิชาที่เปิดสอน (ทุกสาขาเรียนได้ทั้งชายและหญิง) ==",
-    departmentLines(buildings) || "(ยังไม่มีข้อมูล)",
+    (wants("study") || wants("admission") ? departmentLines(buildings) : "(รายละเอียดสาขามีในระบบ แต่ไม่ได้แนบมากับคำถามนี้ — ชื่อสาขาดูจากรายชื่ออาคาร)") || "(ยังไม่มีข้อมูล)",
     "",
-    `== หลักสูตรที่เปิดสอนอย่างเป็นทางการ (ข้อมูล ณ ${PROGRAMMES_AS_OF}) — ใช้ชื่อตามนี้เมื่อถามว่าเปิดสอนอะไร ==`,
-    ...programmeLines(),
-    "",
+    ...(wants("study") || wants("admission")
+      ? [`== หลักสูตรที่เปิดสอนอย่างเป็นทางการ (ข้อมูล ณ ${PROGRAMMES_AS_OF}) — ใช้ชื่อตามนี้เมื่อถามว่าเปิดสอนอะไร ==`, ...programmeLines(), ""]
+      : []),
     // Facts from /admin/knowledge ("ความรู้ของ AI"); without a database, the built-in announcement.
-    ...(knowledge ?? admissionLines()),
+    ...(knowledge ?? (wants("admission") ? admissionLines() : ["(ข้อมูลการรับสมัครปี 2570 มีในระบบ แต่ไม่ได้แนบมากับคำถามนี้)"])),
     `วันนี้คือ ${new Date().toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "long" })} — ใช้เทียบกับกำหนดการ (บอกว่าขั้นไหนผ่านไปแล้ว ขั้นไหนกำลังจะมา)`,
     "",
     "== ข่าวสารล่าสุด ==",
-    newsLines || "(ยังไม่มีข่าว)",
+    (wants("news") ? newsLines : "(ข่าวมีในระบบ แต่ไม่ได้แนบมากับคำถามนี้ — ถ้าถามเรื่องข่าวให้แนะนำเมนูข่าวสาร)") || "(ยังไม่มีข่าว)",
     "",
     "== กติกาการตอบ ==",
     "1. ตอบเป็นภาษาไทย สุภาพ กระชับ ตรงประเด็น",
@@ -595,7 +623,7 @@ ${answer.reply}` };
 
   const payload = {
     messages: [
-      { role: "system", content: buildSystemPrompt(buildings, news, settings, options.spoken, kiosk, turns.some(m => m.role === "user" && ABOUT_PEOPLE.test(m.content)), knowledge) + notesText + (spot ? userSpotText(spot.place, options.lang === "en") : "") + (options.correcting && !options.drafting ? CORRECTION_RULE : "") + (options.lang === "en" ? ENGLISH_RULE : "") },
+      { role: "system", content: buildSystemPrompt(buildings, news, settings, options.spoken, kiosk, turns.some(m => m.role === "user" && ABOUT_PEOPLE.test(m.content)), knowledge, promptTopics(turns)) + notesText + (spot ? userSpotText(spot.place, options.lang === "en") : "") + (options.correcting && !options.drafting ? CORRECTION_RULE : "") + (options.lang === "en" ? ENGLISH_RULE : "") },
       ...turns,
     ],
     temperature: 0.3,
