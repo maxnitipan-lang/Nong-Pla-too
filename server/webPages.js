@@ -8,6 +8,7 @@
 
 import express from "express";
 import path from "path";
+import { modelCompression, warmModelCompression } from "./modelCompression.js";
 
 const WEB_DIR = path.resolve(process.cwd(), "web");
 
@@ -57,6 +58,9 @@ export function registerWebPages(app) {
 
   // Tests live next to the scripts but are not for the browser.
   app.use((req, res, next) => (req.path.endsWith(".test.js") ? res.status(404).end() : next()));
+  // 3D models: sent compressed (~24 MB → ~3.6 MB); see modelCompression.js.
+  app.use(modelCompression(WEB_DIR));
+  if (process.env.NODE_ENV !== "test" && !process.env.VITEST) setTimeout(() => void warmModelCompression(WEB_DIR), 5000);
   // maxAge 0 = the browser re-checks each file (a quick 304 when unchanged), so a deploy never
   // mixes a new page with old scripts. The service worker must never be cached by the browser.
   app.use(
