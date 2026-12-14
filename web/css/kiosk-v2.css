@@ -694,8 +694,10 @@ section {
   gap: 2dvh;
   padding-bottom: 3dvh;
 }
-h1 {
+h1,
+.page-title {
   font-size: clamp(36px, min(3.45vw, 6.9dvh), 70px);
+  font-weight: 700;
   line-height: 1.35;
   color: var(--navy);
   letter-spacing: -0.035em;
@@ -890,7 +892,7 @@ h2 {
   border-radius: 0.7em;
   padding: 0.6em;
 }
-#services h1 {
+#services .page-title {
   font-size: 1.9em;
   margin-bottom: 1em;
 }
@@ -1547,7 +1549,8 @@ summary {
     gap: 22px;
     padding-bottom: 22px;
   }
-  h1 {
+  h1,
+  .page-title {
     font-size: clamp(26px, 6.7vw, 36px);
   }
   .hello p {
@@ -1603,7 +1606,7 @@ summary {
   #services {
     padding: 20px;
   }
-  #services h1 {
+  #services .page-title {
     font-size: 25px;
     margin-bottom: 0.6em;
   }
@@ -1963,7 +1966,7 @@ summary {
   }
 }
 @media (max-width: 640px) {
-  #bulletin h1 {
+  #bulletin .page-title {
     font-size: 26px;
   }
   .read-news {
@@ -2553,6 +2556,13 @@ summary {
 :host([data-lang="en"]) #sideChat .questions button {
   font-size: 14px;
 }
+/* English menu words are short: keep the menu icons (the Thai menu hides them here for room). */
+@media (min-width: 966px) and (max-width: 1240px) {
+  :host([data-lang="en"]) .bar nav button:not(#homeButton) .icon,
+  :host([data-lang="en"]) .bar nav #homeButton .icon {
+    display: inline-block;
+  }
+}
 :host([data-lang="en"]) .place small {
   line-height: 1.25;
 }
@@ -2560,18 +2570,8 @@ summary {
   :host([data-lang="en"]) .bar nav button {
     padding-inline: 0.52em;
   }
-  :host([data-lang="en"])
-    .bar
-    nav
-    button:not(#homeButton)
-    .icon {
-    display: none;
-  }
 }
 @media (max-width: 1100px) {
-  :host([data-lang="en"]) .bar nav button:not(#homeButton) .icon {
-    display: none;
-  }
   :host([data-lang="en"]) .bar #end span {
     display: none;
   }
@@ -2604,15 +2604,6 @@ summary {
   }
   .bar {
     column-gap: 14px;
-  }
-}
-@media (min-width: 1281px) and (max-width: 1640px) {
-  :host([data-lang="en"])
-    .bar
-    nav
-    button:not(#homeButton)
-    .icon {
-    display: none;
   }
 }
 @media (max-width: 380px) {
@@ -2652,7 +2643,7 @@ summary {
   gap: 0.5em;
   flex: none;
 }
-.feed-head h1 {
+.feed-head .page-title {
   font-size: clamp(25px, 2.34vw, 48px);
 }
 .feed-head > span {
@@ -2755,6 +2746,47 @@ summary {
   height: 100%;
   object-fit: cover;
 }
+/* A story without its own picture: the น้องปลาทู logo, not a lone icon. */
+.story-art .story-logo {
+  position: static;
+  width: 58%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 22%;
+  box-shadow: 0 4px 12px rgb(16 63 102 / 0.18);
+}
+.story-detail .story-art .story-logo {
+  width: auto;
+  height: 70%;
+}
+/* Before the first answer from the server: "loading" and grey bars, not "no news". */
+.news-loading {
+  color: var(--sub);
+}
+.news-skeleton {
+  display: grid;
+  gap: 14px;
+  margin-top: 1.2em;
+}
+.news-skeleton i {
+  display: block;
+  height: clamp(64px, 9vh, 110px);
+  border-radius: 14px;
+  background: linear-gradient(90deg, var(--v-tab) 25%, var(--v-mint) 50%, var(--v-tab) 75%);
+  background-size: 300% 100%;
+  animation: news-shimmer 1.4s linear infinite;
+}
+@keyframes news-shimmer {
+  to {
+    background-position: -150% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .news-skeleton i {
+    animation: none;
+  }
+}
 .story-text {
   display: flex;
   flex-direction: column;
@@ -2840,7 +2872,7 @@ summary {
     gap: 8px;
     padding: 13px;
   }
-  .feed-head h1 {
+  .feed-head .page-title {
     font-size: 21px;
   }
   .feed-head > span {
@@ -3503,7 +3535,8 @@ summary {
   filter: drop-shadow(0 24px 30px #0006);
   animation: attract-bob 4s ease-in-out infinite;
 }
-#attract h2 {
+#attract .attract-title {
+  display: block;
   font-size: clamp(32px, 5vmin, 56px);
   font-weight: 800;
   color: white;
@@ -3631,7 +3664,7 @@ summary {
 /* "AI may be wrong" under the question box (S6). */
 .ai-note {
   margin: 0.4em 0 0;
-  font-size: max(12px, 0.62em);
+  font-size: max(14px, 0.7em);
   line-height: 1.4;
   color: var(--sub);
   text-align: center;

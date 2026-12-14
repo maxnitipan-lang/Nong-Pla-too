@@ -379,12 +379,39 @@ for (const row of courses) {
   );
   d.skills?.forEach((name, i) => dict.set(name, skills.split(",")[i]));
 }
+// Strings the review of 14 Dec 2569 found still in Thai in English mode.
+pairs(`
+แผนที่|Map
+ต้องเตรียมเอกสารอะไรบ้าง?|What documents do I need?
+ค่าเทอมเท่าไหร่?|How much are the fees?
+จบแล้วทำงานอะไรได้บ้าง?|What jobs can graduates do?
+งานทะเบียนอยู่ที่ไหน?|Where is the Registration Office?
+ห้องน้ำอยู่ไหน?|Where is the restroom?
+ที่จอดรถอยู่ตรงไหน?|Where can I park?
+หยุดนำทาง|Stop directions
+ปิดเสียงบอกทาง|Mute directions
+เปิดเสียงบอกทาง|Speak directions
+กำลังโหลดข่าวล่าสุด…|Loading the latest news…
+น้องปลาทูเป็น AI อาจตอบผิดได้ · เรื่องสำคัญ เช่น การสมัคร โปรดตรวจกับวิทยาลัยอีกครั้ง|Nong Platoo is an AI and can make mistakes. Please check important things, such as applying, with the college.
+`);
+// College facts shown on the services page (shared/collegeFacts.js), in English.
+dict.set(facts.address, "89 Moo 12, Ekkachai Road, Lat Yai, Mueang, Samut Songkhram 75000");
+dict.set(facts.officeHours, facts.officeHours.replace(/\s*น\.$/, ""));
+dict.set("ก่อตั้งเมื่อ " + facts.founded, "Founded 18 April 1941");
+dict.set(facts.identity, "Good skills and good character, guided by the Sufficiency Economy Philosophy");
 export function english(text) {
   const t = text.trim();
   if (!/[ก-๙]/.test(t)) return text;
   if (/^\d+ รายการ$/.test(t))
     return t.replace("รายการ", t === "1 รายการ" ? "story" : "stories");
   if (dict.has(t)) return dict.get(t);
+  // News dates such as "19 ต.ค. 69" (Buddhist year, two digits) → "19 Oct 2026".
+  const date = t.match(/^(\d{1,2}) (ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.) (\d{2})$/);
+  if (date) {
+    const months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+    const en = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return `${date[1]} ${en[months.indexOf(date[2])]} ${2500 + Number(date[3]) - 543}`;
+  }
   if (/^ข้อ \d+ \//.test(t)) return t.replace("ข้อ", "Question");
   if (/^เจาะลึก \d+\//.test(t)) return t.replace("เจาะลึก", "Follow-up");
   if (t.startsWith("สแกนเพื่อเปิด "))

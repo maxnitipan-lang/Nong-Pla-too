@@ -84,7 +84,7 @@ export const ui = {
 };
 export const markup = `<link rel="stylesheet" href="/css/kiosk-v2.css"><div class="shell">
 <header><div class="bar">
-<div class="brand"><span class="logo"><img src="/mascots/greeting-small.webp" alt=""></span><div><b>Nong Platoo <em>Ontour</em></b><small>วิทยาลัยเทคนิคสมุทรสงคราม</small></div></div>
+<div class="brand"><span class="logo"><img src="/mascots/greeting-small.webp" width="44" height="44" alt="น้องปลาทู"></span><div><b>Nong Platoo <em>Ontour</em></b><small>วิทยาลัยเทคนิคสมุทรสงคราม</small></div></div>
 <nav aria-label="เมนูหลัก">
 <button id="homeButton" data-view="home" aria-current="page" aria-label="หน้าแรก"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M3 10 12 2.8 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg><span>หน้าแรก</span></button>
 <button data-view="map">${ui["map-pin"]} แผนที่</button>
@@ -183,7 +183,7 @@ export const markup = `<link rel="stylesheet" href="/css/kiosk-v2.css"><div clas
 <p class="ai-note">น้องปลาทูเป็น AI อาจตอบผิดได้ · เรื่องสำคัญ เช่น การสมัคร โปรดตรวจกับวิทยาลัยอีกครั้ง</p>
 </article>
 <article id="bulletin" class="panel" hidden>
-<div><h1>ข่าวสารและกิจกรรม</h1><p>ขณะนี้ยังไม่มีข่าวในระบบ</p></div>
+<div><h2 class="page-title">ข่าวสารและกิจกรรม</h2><p class="news-loading" role="status">กำลังโหลดข่าวล่าสุด…</p><div class="news-skeleton" aria-hidden="true"><i></i><i></i><i></i></div></div>
 <div class="read-news"><div class="qr" role="img" aria-label="QR ข่าวสารวิทยาลัย"></div>
 <div><h2>ดูประกาศล่าสุดบนมือถือ</h2><p>เปิดกล้องแล้วสแกน QR เพื่ออ่านข่าวจากเว็บไซต์วิทยาลัยเทคนิคสมุทรสงคราม</p><strong>www.sstc.ac.th</strong></div></div>
 <div class="news-actions"><button class="primary" data-chat-here>${ui["message-circle-more"]} ถามน้องปลาทู</button><button class="ghost" data-view="services">${ui["layout-grid"]} บริการวิทยาลัย</button></div>
@@ -197,7 +197,7 @@ export const markup = `<link rel="stylesheet" href="/css/kiosk-v2.css"><div clas
 <strong id="walkInfo"></strong>
 <button id="walkRetry" class="primary" hidden>ลองอีกครั้ง</button>
 <button id="walkPreview" class="ghost" hidden>ดูเส้นทาง</button>
-<div class="walk-controls"><button id="walkEnd"></button><button id="walkVoice" class="ghost" hidden></button></div>
+<div class="walk-controls"><button id="walkEnd">หยุดนำทาง</button><button id="walkVoice" class="ghost" hidden aria-label="ปิดเสียงบอกทาง"></button></div>
 </aside>
 <aside class="panel directory"><label>${ui["search"]}<input id="search" type="search" placeholder="ค้นหาอาคาร ห้อง สาขา" aria-label="ค้นหาสถานที่" autocomplete="off"></label><div id="results"></div></aside>
 <div id="stage"><div id="surface"></div><button id="followMe" hidden aria-label="ตามตำแหน่งของฉัน">${ui.locate}</button><div id="modes"><button data-mode="3" aria-pressed="true">3D</button><button data-mode="2" aria-pressed="false">2D</button><button id="tour" hidden aria-pressed="false">${ui["rotate-cw"]}<span>หมุนชม</span></button></div><span class="credit">© OpenStreetMap contributors</span></div>
@@ -207,7 +207,7 @@ export const markup = `<link rel="stylesheet" href="/css/kiosk-v2.css"><div clas
 <div class="pair"><button data-cam="ccw" aria-label="หมุนซ้าย">${ui["rotate-ccw"]}</button><button data-cam="cw" aria-label="หมุนขวา">${ui["rotate-cw"]}</button></div>
 <div class="pair"><button data-cam="top" aria-label="มองจากด้านบน">${ui["layers"]}</button><button data-cam="reset" aria-label="คืนมุมมองเริ่มต้น">${ui["maximize"]}</button></div>
 </aside></section>
-<section id="services" hidden class="panel"><h1>บริการวิทยาลัย</h1><div class="servicesList"></div></section>
+<section id="services" hidden class="panel"><h2 class="page-title">บริการวิทยาลัย</h2><div class="servicesList"></div></section>
 </main>
 <dialog id="modal" aria-labelledby="title"></dialog>
 <dialog id="sideChat" aria-labelledby="sideTitle">
@@ -219,8 +219,8 @@ export const markup = `<link rel="stylesheet" href="/css/kiosk-v2.css"><div clas
 </dialog>
 <div id="toast" hidden role="status"></div>
 <button id="attract" hidden aria-label="แตะหน้าจอเพื่อเริ่มใช้งาน">
-  <img src="/mascots/greeting.webp" width="431" height="634" alt="" />
-  <div><h2>สวัสดีค่ะ หนูน้องปลาทู</h2><p>ผู้ช่วยนำทางและประชาสัมพันธ์ วิทยาลัยเทคนิคสมุทรสงคราม</p></div>
+  <img src="/mascots/greeting.webp" width="431" height="634" alt="น้องปลาทู" />
+  <div><strong class="attract-title">สวัสดีค่ะ หนูน้องปลาทู</strong><p>ผู้ช่วยนำทางและประชาสัมพันธ์ วิทยาลัยเทคนิคสมุทรสงคราม</p></div>
   <span class="attract-tap">แตะหน้าจอเพื่อเริ่มใช้งาน</span>
   <span class="attract-qr"><span class="qr" role="img" aria-label="QR เปิดแอปน้องปลาทูบนมือถือ"></span>
     <span><strong>ใช้บนมือถือก็ได้</strong>สแกนเพื่อเปิดแอปน้องปลาทู นำทางด้วย GPS ได้ทั้งวิทยาลัย</span></span>

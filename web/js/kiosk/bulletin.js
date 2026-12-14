@@ -18,14 +18,19 @@ export function makeBulletin(panel, newsUrl, newsKind, newsWhen, onPhone = false
   const phoneLink = (link, text) =>
     `<a class="primary news-link" href="${esc(link)}" target="_blank" rel="noopener">${ui.newspaper} ${text}</a>`;
   if (onPhone) $(".read-news").outerHTML = phoneLink(newsUrl, "ดูประกาศล่าสุดบนเว็บวิทยาลัย");
-  const empty = panel.innerHTML;
+  // Until the first load finishes the panel says "loading"; only an answer with no news says "no news".
+  const loading = panel.innerHTML;
+  const empty = loading
+    .replace(/<p class="news-loading"[^>]*>[^<]*<\/p>/, "<p>ขณะนี้ยังไม่มีข่าวในระบบ</p>")
+    .replace(/<div class="news-skeleton"[\s\S]*?<\/div>/, "");
   let data,
     category = "",
     position = 0;
   const media = item => {
     const src = safeUrl(item.image),
       key = newsKind(item).id;
-    return `<span class="story-art ${key}">${ui[covers[key]]}${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ""}</span>`;
+    // No picture with the story: the น้องปลาทู logo on the category colour instead of a bare icon.
+    return `<span class="story-art ${key}${src ? "" : " no-photo"}">${src ? `${ui[covers[key]]}<img src="${esc(src)}" alt="" loading="lazy">` : `<img class="story-logo" src="/icons/icon-192.png" alt="" loading="lazy">`}</span>`;
   };
   panel.addEventListener(
     "error",
@@ -41,7 +46,7 @@ export function makeBulletin(panel, newsUrl, newsKind, newsWhen, onPhone = false
     const shown = data
       .map((item, i) => ({ item, i }))
       .filter(({ item }) => !category || newsKind(item).id === category);
-    panel.innerHTML = `<div class="feed-head"><h1>ข่าวสารและกิจกรรม</h1><span>${shown.length} รายการ</span></div>
+    panel.innerHTML = `<div class="feed-head"><h2 class="page-title">ข่าวสารและกิจกรรม</h2><span>${shown.length} รายการ</span></div>
     ${kinds.length > 1 ? `<div class="feed-tabs">${[{ id: "", label: "ทั้งหมด" }, ...kinds].map(k => `<button data-kind="${k.id}" aria-pressed="${category === k.id}">${esc(k.label)}</button>`).join("")}</div>` : ""}
     <div id="stories" tabindex="0" role="region" aria-label="รายการข่าว">${shown
       .map(({ item, i }) => {
@@ -109,7 +114,7 @@ export function makeBulletin(panel, newsUrl, newsKind, newsWhen, onPhone = false
       });
     }
   });
-  return (items, fresh) => {
+  return (items, fresh, loaded = true) => {
     if (data === items && !fresh) return;
     data = items;
     category = "";
@@ -120,7 +125,8 @@ export function makeBulletin(panel, newsUrl, newsKind, newsWhen, onPhone = false
       return;
     }
     resize.disconnect();
-    panel.innerHTML = empty;
+    panel.innerHTML = loaded ? empty : loading;
+    if (!loaded) data = null;
     if (onPhone) return;
     $(".qr").dataset.qr = newsUrl;
     void fillQrCodes(panel);

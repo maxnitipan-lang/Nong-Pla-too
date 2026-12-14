@@ -64,6 +64,7 @@ const state = {
   selectedId: params.get("place"),
   buildings: savedBuildings() ?? CAMPUS_BUILDINGS,
   news: savedNews() ?? [],
+  newsLoaded: false, // V2 shows "loading" (not "no news") until the first answer from the server
   kiosk: null, // { lat, lng, name } from admin settings
   query: "",
   filter: "ทั้งหมด",
@@ -1492,6 +1493,7 @@ async function loadData() {
   ]);
   state.buildings = buildings?.length ? buildings : CAMPUS_BUILDINGS;
   // Never present the built-in development examples as current college announcements.
+  state.newsLoaded = true;
   state.news = kioskV2 ? (news ?? []).filter(item => !CAMPUS_NEWS.some(sample => sample.id === item.id && sample.title === item.title)) : (news ?? []);
   // The static map and its bundled default graph are deployed together. Preserve admin overrides.
   const walkNet = network?.source === "default" && defaultNetwork ? defaultNetwork : network ?? fallbackNetwork;

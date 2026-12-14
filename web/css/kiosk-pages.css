@@ -410,8 +410,12 @@ body[data-v2-theme] #app .dept-levels {
 body[data-v2-theme] #app .dept-levels > span {
   background: var(--v-mint);
   color: var(--v-accent);
-  font-size: clamp(13px, 1.05vw, 20px);
+  font-size: clamp(15px, 1.1vw, 20px);
   border-radius: 7px;
+}
+/* Career chips and the building line: readable from a step back at the kiosk (review 14 Dec). */
+body[data-v2-theme] #app .department-card :is(.dept-careers > span, .dept-foot small) {
+  font-size: clamp(15px, 1.05vw, 19px);
 }
 body[data-v2-theme]
   #app

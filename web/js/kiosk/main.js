@@ -266,7 +266,9 @@ export function mountKiosk({
     const list = FOLLOW_UPS.find(([re]) => re.test(q))?.[1] || FOLLOW_DEFAULT;
     const asked = q.replace(/[?？\s]/g, "");
     const picks = list.filter(x => x.replace(/[?？\s]/g, "") !== asked).slice(0, 3);
-    return `<div class="follow"><small>ถามต่อได้เลยค่ะ</small>${picks.map(x => `<button data-ask="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
+    // data-ask stays Thai (the click handler translates it); the label follows the language.
+    const label = x => (isEnglish() ? english(x) : x);
+    return `<div class="follow"><small>${isEnglish() ? "Ask next" : "ถามต่อได้เลยค่ะ"}</small>${picks.map(x => `<button data-ask="${esc(x)}">${esc(label(x))}</button>`).join("")}</div>`;
   }
   function extras(m, q, i) {
     let html = m.extra || "";
@@ -296,8 +298,7 @@ export function mountKiosk({
         html +=
           '<button data-action-name="open-departments">ดูสาขาวิชาทั้งหมด</button>';
     }
-    // Thai only: the questions are asked as written (English visitors type their own).
-    if (i === chat.s.messages.length - 1 && !m.offline && !isEnglish()) html += followUps(q);
+    if (i === chat.s.messages.length - 1 && !m.offline) html += followUps(q);
     if (m.feedback)
       html += m.rated
         ? "<small>ขอบคุณสำหรับความคิดเห็นค่ะ</small>"
@@ -542,10 +543,12 @@ export function mountKiosk({
   function renderServices() {
     const f = COLLEGE_FACTS;
     const registration = state.buildings.find(b => buildingHouses(b, /งานทะเบียน/));
-    // A phone can call or write with a tap; the kiosk shows the details to note down.
-    const phone = atKiosk ? `<b>${esc(f.phone)}</b>` : `<a href="tel:${esc(f.phone.replace(/\D/g, ""))}">${esc(f.phone)}</a>`;
-    const email = atKiosk ? `<b>${esc(f.email)}</b>` : `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`;
-    const site = atKiosk ? `<b>${esc(f.website)}</b>` : `<a href="https://${esc(f.website)}" target="_blank" rel="noopener">${esc(f.website)}</a>`;
+    // A phone or a computer with a mouse can call, write or open the site with a tap/click; the
+    // touch-screen kiosk shows the details to note down (a link there would leave the kiosk).
+    const links = !atKiosk || matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const phone = links ? `<a href="tel:${esc(f.phone.replace(/\D/g, ""))}">${esc(f.phone)}</a>` : `<b>${esc(f.phone)}</b>`;
+    const email = links ? `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>` : `<b>${esc(f.email)}</b>`;
+    const site = links ? `<a href="https://${esc(f.website)}" target="_blank" rel="noopener">${esc(f.website)}</a>` : `<b>${esc(f.website)}</b>`;
     const ask = (q, label = "ถามน้องปลาทู") => `<button class="ghost" data-ask="${esc(q)}">${ui["message-circle-more"]}<span>${label}</span></button>`;
     $(".servicesList").innerHTML = `
       <article class="service-card">
@@ -655,7 +658,7 @@ export function mountKiosk({
     const usesV2 = bulletin || ["home", "map", "services"].includes(view);
     $("#assistant").hidden = bulletin && !side.open;
     $("#bulletin").hidden = !bulletin;
-    if (bulletin) displayNews(state.news, current !== view);
+    if (bulletin) displayNews(state.news, current !== view, state.newsLoaded !== false);
     if (view !== current) {
       stopReply();
       if (current === "map") map.leave();
