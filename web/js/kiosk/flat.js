@@ -1,5 +1,5 @@
 import { FOOTBALL_FIELD, pitchMarkings } from "/shared/campusAreas.js";
-import { pointInPolygon } from "./placement.js";
+import { campusBoundary, pointInPolygon } from "./placement.js";
 const clamp = (x, l, h) => Math.max(l, Math.min(x, h));
 const extent = (pts, w, h) => {
   const xs = pts.map(p => p[0]),
@@ -33,6 +33,7 @@ export function flat(
     raf,
     dirty = true;
   const line = p => p.map(x => project(...x));
+  const boundary = campusBoundary(project);
   const roads = foot.roads.map(r => ({ ...r, path: line(r.path) })),
     field = line(FOOTBALL_FIELD),
     marks = pitchMarkings().map(line);
@@ -98,6 +99,7 @@ export function flat(
     ctx.fillStyle = dark ? "#153342" : "#dcefe5";
     ctx.fillRect(0, 0, w, h);
     ctx.lineCap = ctx.lineJoin = "round";
+    draw(boundary.outline, dark ? "#194438" : "#c2e2b1");
     for (let p of context)
       draw(p.poly, dark ? "#2a485a" : "#eaf2f1", dark ? "#35566c" : "#cfdfde");
     for (const r of roads.filter(r => r.kind === "walkway"))
@@ -113,6 +115,34 @@ export function flat(
       draw(r.path, null, dark ? "#66849b" : "#ffffff", r.width * view.z);
     draw(field, dark ? "#25705c" : "#89cea2");
     marks.forEach(m => draw(m, null, "#f4fff9", 1.3));
+    for (const run of boundary.runs) {
+      draw(
+        run,
+        null,
+        dark ? "#143445" : "#fff9e6",
+        Math.max(2.6, view.z * 0.64)
+      );
+      draw(
+        run,
+        null,
+        dark ? "#94c4ca" : "#436678",
+        Math.max(1.25, view.z * 0.29)
+      );
+    }
+    draw(
+      boundary.gates[1],
+      null,
+      dark ? "#a1c3d2" : "#204559",
+      Math.max(2, view.z * 0.3)
+    );
+    for (const gate of boundary.gates) {
+      for (const end of gate) {
+        ctx.beginPath();
+        ctx.arc(...screen(end), Math.max(1.8, view.z * 0.65), 0, 2 * Math.PI);
+        ctx.fillStyle = "#ca8b29";
+        ctx.fill();
+      }
+    }
 
     for (let p of placed) {
       const sel = p.ids.includes(id);
@@ -138,8 +168,8 @@ export function flat(
       ctx.shadowOffsetY = 3;
       draw(
         p.poly,
-        sel ? "#ffdb80" : dark ? "#286286" : "#accbdc",
-        sel ? "#ec901e" : dark ? "#8abcda" : "#719eb8",
+        p.style?.roof ?? (dark ? "#286286" : "#accbdc"),
+        sel ? "#ffae23" : dark ? "#bdd1dd" : "#f9fcff",
         sel ? 3 : 1.2
       );
       ctx.shadowColor = "transparent";
@@ -148,15 +178,7 @@ export function flat(
       const path = line(route.path);
       draw(path, null, "white", 10);
       draw(path, null, "#1266de", 6);
-      for (let i of [0, path.length - 1]) {
-        ctx.beginPath();
-        ctx.arc(...screen(path[i]), 8, 0, 2 * Math.PI);
-        ctx.fillStyle = i ? "#ed553b" : "#1166cf";
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "white";
-        ctx.stroke();
-      }
+
     }
     frame();
   }
@@ -205,6 +227,11 @@ export function flat(
         Math.exp((act === "in" ? 1 : act === "out" ? -1 : 0) * t * 1.7),
         (act === "cw" ? 1 : act === "ccw" ? -1 : 0) * t * 1.6
       );
+    },
+    snapshot: () => ({ ...view }),
+    restore(saved) {
+      view = { ...saved };
+      focus(saved);
     },
     update(next, r) {
       id = next;

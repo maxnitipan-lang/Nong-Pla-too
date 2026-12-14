@@ -25,6 +25,7 @@ export const DEFAULT_3D_STYLE = { wall: "#eeeeea", roof: "#c9ced3", trim: "#b9c0
 export const BUILDING_3D_STYLES = {
   // สนามฟุตบอล — grass and pitch lines are drawn with the ground (shared/campusAreas.js), no box.
   "football-field": { open: true },
+  "school-bank": { wall: "#f8f4e7", roof: "#22766f", trim: "#24665e", roofType: "flat", height: 3.6, size: [8.5, 4.9], turn: 90 },
 
   // ตึก ๑๒ ICT / เทคนิคการผลิต — white, curved balconies, big teal-blue metal roof.
   // OSM has no footprint for it, so it's drawn as a box this size.
@@ -48,7 +49,8 @@ export const BUILDING_3D_STYLES = {
 
   // หอประชุม ๑ (โรงอาหาร) — cream walls, salmon gable front.
   // Photo: cream walls, salmon gable front. From above the metal roof is rust-brown.
-  auditorium: { wall: "#efdca8", roof: "#9c6f5f", trim: "#e2ad8f", roofType: "gable", height: 9, windows: false },
+  canteen: { wall: "#efdca8", roof: "#9c6f5f", trim: "#e2ad8f", roofType: "gable", height: 4.2, roofRise: 2.15, windows: false },
+  auditorium: { wall: "#efdca8", roof: "#9c6f5f", trim: "#e2ad8f", roofType: "gable", height: 4.2, roofRise: 2.15, windows: false },
 
   // อาคารกิจกรรม — white hall, pale mint base, silver arched roof.
   "activity-building": {
@@ -65,6 +67,28 @@ export const BUILDING_3D_STYLES = {
   "student-development": { wall: "#eeeeea", roof: "#6f9c9c", trim: "#b9c0c6", roofType: "flat" },
 };
 
+// sRGB swatches from the campus-v2 GLB roof materials for 2D and fallback meshes.
+const modelRoofs = new Map(Object.entries({
+  "activity-building": "#b5bbba",
+  "building-10": "#354758",
+  "electrical-construction": "#757d82",
+  "construction-workshop": "#757d82",
+  "building-85": "#7c8588",
+  commerce: "#777d81",
+  "electronics-it": "#b9bec0",
+  "food-nutrition": "#777575",
+  "general-subjects": "#536d9a",
+  "home-economics": "#686c70",
+  "ict-building": "#1c5575",
+  "ivec-central-5": "#8d4942",
+  "machine-shop": "#aab5bd",
+  "mech-auto": "#aab2b6",
+  "personnel-registration": "#477c7c",
+}));
+
 export function building3dStyle(id) {
-  return (id && BUILDING_3D_STYLES[id]) || DEFAULT_3D_STYLE;
+  if (["wc-cafe","wc-ict","wc-food"].includes(id))
+    return {wall:"#f1f7f6",roof:"#77a5ae",trim:"#166c80",roofType:"flat",height:3.3};
+  const style = (id && BUILDING_3D_STYLES[id]) || DEFAULT_3D_STYLE;
+  return modelRoofs.has(id) ? { ...style, roof: modelRoofs.get(id) } : style;
 }

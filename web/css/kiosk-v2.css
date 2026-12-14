@@ -1044,6 +1044,20 @@ dialog .row button {
   border-bottom: 1px solid var(--line);
   border-radius: 10px;
 }
+.floor-dept {
+  display: flex;
+  align-items: center;
+  gap: .65em;
+  padding: .65em .2em;
+  border-bottom: 1px solid var(--line);
+  font-size: .92em;
+  font-weight: 600;
+}
+.floor-dept small {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--teal);
+}
 .place-logo {
   width: 2.85em;
   height: 2.85em;
@@ -1053,6 +1067,18 @@ dialog .row button {
   border-radius: 50%;
   padding: 2px;
   box-shadow: 0 1px 5px #0b405322;
+}
+.place-emblems {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.place-emblems .place-logo {
+  width: 2.1em;
+  height: 2.1em;
+}
+.place-emblems img + img {
+  margin-left: -.38em;
 }
 .place small {
   font-weight: 500;
@@ -1186,6 +1212,40 @@ summary {
   white-space: nowrap;
   border-radius: 10px;
   padding: 4px 10px;
+}
+.pin.dept-pin {
+  width: 76px;
+}
+.pin.dept-pin::before {
+  content: "";
+  position: absolute;
+  top: 96%;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: var(--lift, 0px);
+  background: white;
+  box-shadow: 0 0 2px #123a52;
+}
+.pin.dept-pin b.has-logo {
+  width: 65px;
+  height: 34px;
+  border-radius: 20px;
+  transform: translateY(-2px);
+}
+.pin.dept-pin b::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  border: 7px solid transparent;
+  border-top: 9px solid var(--pin);
+}
+.pin.dept-pin i {
+  display: flex;
+  gap: 3px;
+  transform: none;
+}
+.pin.dept-pin em {
+  transform: none;
 }
 .pin.marked {
   z-index: 1;
@@ -1638,19 +1698,7 @@ summary {
 .msg a {
   white-space: normal;
 }
-.start-tag {
-  font-size: clamp(12px, 1vw, 18px);
-  font-weight: 600;
-  position: absolute;
-  top: 0;
-  left: 0;
-  background: #1455b9;
-  border-radius: 12px;
-  color: white;
-  padding: 0.26em 0.8em;
-  pointer-events: none;
-  box-shadow: 0 1px 4px #1438614a;
-}
+
 
 :host {
   display: block;
@@ -2124,12 +2172,28 @@ summary {
   }
 }
 #askHere {
-  color: var(--teal);
-  background: var(--v-mint);
-  font-weight: 650;
+  color: #093556;
+  background: linear-gradient(165deg, #ffe38d, #ffb52d);
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 #fff5bd, 0 2px 0 #c57910, 0 3px 9px #ba720524;
 }
-#askHere:hover {
-  box-shadow: inset 0 0 0 2px var(--teal);
+#askHere .icon {
+  box-sizing: content-box;
+  color: white;
+  background: #0b4163;
+  padding: .24em;
+  border-radius: 50%;
+}
+#askHere:hover, #askHere[aria-expanded="true"] {
+  background: linear-gradient(165deg, #fff3b7, #ffca50);
+  box-shadow: 0 2px 0 #c57910, 0 0 0 3px #ffbc4352;
+}
+#askHere:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px #aa641544;
+}
+@media (min-width: 1241px) {
+  .bar nav #askHere { padding-block: .36em; }
 }
 @media (max-width: 590px) {
   .bar nav:has(#askHere:not([hidden])) {
@@ -3170,6 +3234,74 @@ summary {
   background: #115ac2;
   color: white;
   border: 2px solid white;
+}
+.route-driver, .route-destination {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 1px 1px white) drop-shadow(0 3px 3px #05274666);
+}
+.route-driver {
+  width: clamp(54px, 5.8vw, 84px);
+  aspect-ratio: 1;
+}
+.route-driver img {
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+.route-driver[data-pose="start"] img:first-child,
+.route-driver[data-pose="guide"] img:nth-child(2),
+.route-driver[data-pose="finish"] img:last-child { display: block; }
+/* Frame the original 960 × 960 photo around the rider, wheels and mirrors. */
+.route-driver[data-pose="guide"] {
+  width: clamp(68px, 6.6vw, 94px);
+  filter: drop-shadow(1px 0 white) drop-shadow(-1px 0 white)
+    drop-shadow(0 1px white) drop-shadow(0 -1px white) drop-shadow(0 3px 3px #05274666);
+}
+.route-driver img.rider {
+  position: absolute;
+  width: 166.67%;
+  height: 166.67%;
+  max-width: none;
+  left: -33.33%;
+  top: -32%;
+  clip-path: polygon(
+    39% 22%, 41% 21.8%, 42% 22.8%, 46% 22.2%, 49% 23.5%, 49.5% 25.8%,
+    53% 27%, 56.5% 29.3%, 58% 31.5%, 59.5% 31.6%, 59% 36%, 59.6% 40%,
+    59% 43%, 62% 45%, 64% 45%, 63% 41%, 64% 39.6%, 66.5% 39.6%,
+    67% 42%, 66% 45%, 68.5% 47%, 66.4% 48.4%, 69% 51%, 69% 54%,
+    67.5% 56%, 69% 58.4%, 74% 59%, 78% 62%, 77% 63%, 79% 67%,
+    79% 71%, 77% 75%, 74% 77.8%, 69% 78.5%, 65% 77.4%, 62% 73%,
+    61.5% 68%, 59% 69%, 55% 72.6%, 40% 71%, 38% 74%, 35% 76.5%,
+    30% 76.5%, 26.5% 74%, 24.4% 70%, 24% 65.5%, 21% 65%, 23% 61%,
+    23% 57.5%, 28% 56%, 30% 54%, 29% 49%, 30.5% 43.5%, 28.7% 42%,
+    28.6% 38%, 30% 36.5%, 34.5% 35.8%, 37.5% 30%, 36.3% 28%,
+    37% 26%, 39.5% 23.7%
+  );
+}
+.pin.beside-guide b, .pin.beside-guide::before { visibility: hidden; }
+.pin.beside-guide small {
+  max-width: min(135px, 33vw);
+  white-space: normal;
+  text-align: center;
+  width: max-content;
+}
+.route-destination {
+  width: 38px;
+  height: 38px;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #ffce55;
+  overflow: hidden;
+}
+.route-destination img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+@media (prefers-reduced-motion: no-preference) {
+  .route-driver[data-pose="guide"] img { animation: platoo-guide .5s ease-in-out infinite alternate; }
+  @keyframes platoo-guide { to { transform: translateY(-2px) rotate(1deg); } }
 }
 .walker {
   position: absolute;

@@ -12,6 +12,7 @@ import {
   PROGRAMMES_AS_OF,
 } from "/shared/collegeFacts.js";
 import { esc } from "../util.js";
+import { addFacilities } from "./facilities.js";
 import { ui } from "./template.js";
 export { ui };
 export let places = [],
@@ -22,10 +23,9 @@ let index = [],
   getImage,
   origin;
 export function bindData(state, graph, buildingLogo, shareOrigin) {
-  places = state.buildings;
+  ({ places, network } = addFacilities(state.buildings, graph));
   news = state.news;
-  network = graph;
-  getImage = buildingLogo;
+  getImage = b => b.id === "parking-10" ? "/icons/parking-10.svg" : b.restroom ? "/icons/restroom.svg" : buildingLogo(b);
   origin = shareOrigin;
   index = makeIndex();
   starts = network.nodes.filter(
@@ -106,10 +106,12 @@ export function search(q) {
     ""
   );
   if (!key) return [];
-  const keys = [key, norm(englishKeysToThai(key) || "")].filter(Boolean);
-  if (/ห้องน้ำ|ห้องนํ้า|toilet/.test(key)) keys.push("สุขา");
+  const keys = [key.replace("เพลินแฟร์","เพลินแฟ"), norm(englishKeysToThai(key) || "")].filter(Boolean);
+  if (/^(ห้องน้ำ|ห้องนํ้า|toilets?|restrooms?|สุขา|wc)$/.test(key))
+    return places.filter(b => b.restroom);
   if (key.includes("หิว")) keys.push("โรงอาหาร");
   return index
+    .filter(({b}) => !b.restroom || keys.some(k => /ห้องน|สุขา|toilet|restroom|wc/.test(k)))
     .map(({ b, names, full }) => {
       let score = 0;
       for (let k of keys) {

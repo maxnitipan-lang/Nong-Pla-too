@@ -19,11 +19,26 @@ import {
   withWalkways,
 } from "./placement.js";
 import { guidance } from "./guidance.js";
+import { routeDriver } from "./route-driver.js";
 import { flat } from "./flat.js";
 import { fillQrCodes } from "../qr.js";
 import { esc } from "../util.js";
+import { withDepartmentInfo } from "/shared/departmentInfo.js";
 const center = CAMPUS_OVERVIEW.mapCenter,
   project = makeProjector(center);
+// Keep a single destination and number when two departments share a building.
+const pinDepartments = {
+  "ict-building": [/เมคคาทรอนิกส์|หุ่นยนต์/],
+  commerce: [/การตลาด|ค้าปลีก/, /บัญชี/],
+  "building-10": [/ธุรกิจดิจิทัล/, /เขียนแบบเครื่องกล/],
+};
+function departmentPins(b) {
+  const patterns = pinDepartments[b.id] ?? [];
+  return patterns.map(pattern => b.departments?.find(d =>
+    d.floor <= b.floors && pattern.test(d.name)
+  )).filter(Boolean).map(withDepartmentInfo)
+    .filter(d => /^(?:\/[^/]|https:\/\/)/.test(d.logo));
+}
 export function campus({ toast, modal, root, markerHtml }) {
   const $ = s => root.querySelector(s);
   let foot = null;
@@ -31,6 +46,12 @@ export function campus({ toast, modal, root, markerHtml }) {
     results = $("#results"),
     input = $("#search");
   const pointers = new Map();
+  const previousLists = [];
+  let groupIds = null, returnToDepartments = null;
+  function clearOrigin() {
+    previousLists.length = 0;
+    groupIds = returnToDepartments = null;
+  }
   let camera,
     canvas,
     layout,
@@ -41,7 +62,7 @@ export function campus({ toast, modal, root, markerHtml }) {
     mode = 3,
     visible = false,
     stamp = 0;
-  let startTag,
+  let driver,
     walker,
     labels = [],
     press,
@@ -106,6 +127,7 @@ export function campus({ toast, modal, root, markerHtml }) {
     let now = performance.now(),
       dt = Math.min(0.045, (now - last) / 1000);
     last = now;
+    if (camera) driver?.draw(camera, now, guide.progress);
     if (touring && camera) camera.move("tour", dt);
     if (!control || !camera) return;
     const c = control;
@@ -119,6 +141,7 @@ export function campus({ toast, modal, root, markerHtml }) {
   }
   function frame() {
     if (!camera) return;
+    driver?.draw(camera, performance.now(), guide.progress);
     const fix = guide.progress?.fix;
     if (walker) {
       let pos;
@@ -131,38 +154,51 @@ export function campus({ toast, modal, root, markerHtml }) {
         walker.style.transform =
           "translate(" + pos[0] + "px," + pos[1] + "px) translate(-50%,-50%)";
     }
-    if (route && startTag && !guide.active) {
-      const [x, z] = project(...route.path[0]),
-        pos = camera.project({ x, y: 1, z });
-      startTag.hidden = !pos;
-      if (pos)
-        startTag.style.transform =
-          "translate(" +
-          Math.round(pos[0]) +
-          "px," +
-          Math.round(pos[1]) +
-          "px) translate(-50%,0)";
-    }
     let taken = [];
     const w = surface.clientWidth,
       h = surface.clientHeight;
     for (let item of labels) {
       const { el, p } = item,
-        point = camera.project(p.anchor);
+        point = camera.project(p.anchor, p.ids[0]);
       if (!point) {
         el.hidden = true;
         continue;
       }
-      const [x, y] = point,
-        active = p.ids.includes(selected);
+      let [x, anchorY] = point;
+      const active = p.ids.includes(selected);
       if (route && !active) {
         el.hidden = true;
         continue;
       }
-      const width = active ? 23 : 19,
+      // When the building pin overlaps the entrance, let Platoo mark
+      // the door and keep only the place name alongside.
+      let beside = false;
+      if (route?.path.length && active) {
+        const [ex, ez] = project(...route.path.at(-1));
+        const end = camera.project({ x: ex, y: 0, z: ez });
+        if (end && Math.abs(x - end[0]) < 96 && Math.abs(anchorY - end[1]) < 100) {
+          beside = true;
+          const gap = Math.min(106, w * 0.29);
+          x = end[0] + (end[0] > w / 2 ? -gap : gap);
+          anchorY = end[1] + 24;
+        }
+      }
+      el.classList.toggle("beside-guide", beside);
+      const width = el.classList.contains("dept-pin") ? 38 : active ? 23 : 19,
         l = x - width,
-        r = x + width,
-        t = y - 44;
+        r = x + width;
+      // Lift a shared pin just enough to clear its neighbour on small screens.
+      let y = anchorY;
+      if (!active && el.classList.contains("dept-pin")) {
+        for (const b of taken) {
+          if (b.r + 4 > l && b.l - 4 < r && Math.abs(b.t - (y - 44)) < 45) {
+            const above = b.t - 1;
+            if (anchorY - above <= 36) y = above;
+          }
+        }
+        el.style.setProperty("--lift", Math.round(anchorY - y) + "px");
+      } else el.style.removeProperty("--lift");
+      const t = y - 44;
       if (
         x < 0 ||
         y < 0 ||
@@ -200,18 +236,29 @@ export function campus({ toast, modal, root, markerHtml }) {
       const b = find(id);
       if (el.dataset.placeId === id) continue;
       el.dataset.placeId = id;
-      el.innerHTML = markerHtml(b, false);
+      el.innerHTML = b.restroom || b.id === "parking-10"
+        ? `<div class="leaflet-pin" style="--pin:#077c95"><b class="has-logo"><i>${photo(b,"wc-icon")}</i></b><small>${esc(b.name)}</small></div>`
+        : markerHtml(b, false);
+      const logos = mode === 3 ? departmentPins(b) : [];
+      const icons = el.querySelector(".has-logo i");
+      el.classList.toggle("dept-pin", !!icons && logos.length > 1);
+      if (icons && logos.length) {
+        icons.innerHTML = logos.map(d =>
+          `<img src="${esc(d.logo)}" alt="${esc(d.name)}">`
+        ).join("");
+      }
     }
   }
   function refresh() {
     setTour(false);
     tour.hidden = mode !== 3 || !!route || guide.active;
-    if (startTag) startTag.hidden = !route || guide.active;
     labelState();
     camera?.update(selected, route);
+    driver?.start(route, guide.active);
     if (guide.progress && guide.following) recenter(guide.progress.fix);
   }
   function leave() {
+    clearOrigin();
     if (guide.active) {
       guide.finish();
       route = null;
@@ -220,7 +267,8 @@ export function campus({ toast, modal, root, markerHtml }) {
     releaseCamera();
   }
   function releaseCamera() {
-    walker = startTag = null;
+    driver = null;
+    walker = null;
     stamp++;
     visible = false;
     stop();
@@ -270,18 +318,16 @@ export function campus({ toast, modal, root, markerHtml }) {
       canvas = document.createElement("canvas");
       canvas.setAttribute("aria-label", "แผนที่วิทยาลัย " + mode + "D");
       surface.replaceChildren(canvas);
-      startTag = document.createElement("span");
-      startTag.className = "start-tag";
-      startTag.hidden = true;
-      startTag.textContent = "จุดเริ่มต้น";
-      surface.append(startTag);
       walker = document.createElement("span");
       walker.className = "walker";
       walker.hidden = true;
       walker.setAttribute("role", "img");
       walker.setAttribute("aria-label", "ตำแหน่งของคุณ");
       surface.append(walker);
+      driver = routeDriver(surface, project);
       const popular = [
+        ...(mode === 3 ? Object.keys(pinDepartments) : []),
+        "wc-cafe", "wc-ict", "wc-food", "parking-10",
         "personnel-registration",
         "general-subjects",
         "football-field",
@@ -336,13 +382,21 @@ export function campus({ toast, modal, root, markerHtml }) {
           "ไม่สามารถแสดงแผนที่ได้ กรุณาเลือกจากรายชื่อสถานที่";
     }
   }
+  function placeLogos(b) {
+    const logos = departmentPins(b);
+    if (!logos.length) return photo(b, "place-logo") || ui["map-pin"];
+    const images = logos.map(d =>
+      '<img class="place-logo" src="' + esc(d.logo) + '" alt="' + esc(d.name) + '">'
+    ).join("");
+    return logos.length > 1 ? '<div class="place-emblems">' + images + '</div>' : images;
+  }
   function list(items, title) {
     results.innerHTML =
       `<h3>${esc(title)} <small>${items.length} แห่ง</small></h3>` +
       items
         .map(
           b =>
-            `<button class="place" data-id="${esc(b.id)}">${photo(b, "place-logo") || ui["map-pin"]}<span>${esc(b.shortName)}<small>${esc(b.category)}</small></span>${ui["chevron-right"]}</button>`
+            `<button class="place" data-id="${esc(b.id)}">${placeLogos(b)}<span>${esc(b.shortName)}<small>${esc(b.category)}</small></span>${ui["chevron-right"]}</button>`
         )
         .join("") +
       (items.length
@@ -357,6 +411,7 @@ export function campus({ toast, modal, root, markerHtml }) {
     const b = find(selected);
     $("#map").toggleAttribute("data-selected", !!b);
     if (!b) {
+      if (groupIds) return list(groupIds.map(find).filter(Boolean), "เลือกสถานที่ในอาคารนี้");
       let items = search(input.value);
       if (!input.value) {
         const fav = [
@@ -374,7 +429,17 @@ export function campus({ toast, modal, root, markerHtml }) {
       return list(items, input.value ? "ผลการค้นหา" : "สถานที่ในวิทยาลัย");
     }
 
-    const detail = `${photo(b)}<p>${esc(b.description)}</p>
+    const departments = (b.departments ?? [])
+      .filter(d => d.floor <= b.floors)
+      .map(withDepartmentInfo);
+    const emblems = departments.length > 1 && departments.some(d => d.logo)
+      ? departments.map(d => {
+          const logo = d.logo && /^(?:\/[^/]|https:\/\/)/.test(d.logo)
+            ? `<img class="place-logo" src="${esc(d.logo)}" alt="">` : "";
+          return `<div class="floor-dept">${logo}<span>${esc(d.name.replace(/^สาขาวิชา|^สาขา/, ""))}</span><small>ชั้น ${esc(String(d.floor))}</small></div>`;
+        }).join("")
+      : photo(b);
+    const detail = `${emblems}<p>${esc(b.description)}</p>
  ${b.floorsDetail?.length ? `<details><summary>ข้อมูลห้อง · ${esc(b.floors)} ชั้น</summary>${b.floorsDetail.map(f => `<p>${esc(f.label)}<small>${esc(f.rooms.join(" · "))}</small></p>`).join("")}</details>` : ""}`;
     const routeInfo = `<p>เลือกจุดเริ่มต้น</p><select id="from" aria-label="เลือกจุดเริ่มต้น">${starts
       .filter(n => n.buildingId !== selected)
@@ -384,7 +449,7 @@ export function campus({ toast, modal, root, markerHtml }) {
       )
       .join("")}</select>
  ${!route ? "<p>ยังไม่มีข้อมูลทางเดินถึงทางเข้าจุดนี้ ลองสอบถามประชาสัมพันธ์ค่ะ</p>" : `<h3>${route.summary}</h3><ol>${route.steps.map(s => `<li data-en="${esc(s.instructionEn + (s.distance >= 1 ? " " + Math.round(s.distance) + " m" : ""))}">${esc(s.instruction)} ${s.distance >= 1 ? Math.round(s.distance) + " ม." : ""}</li>`).join("")}</ol>`}`;
-    results.innerHTML = `<button data-back>${ui["arrow-left"]} ${routeMode ? "ข้อมูลสถานที่" : "กลับไปที่รายการ"}</button><h2>${esc(b.name)}</h2>
+    results.innerHTML = `<button data-back>${ui["arrow-left"]} ${routeMode ? "ข้อมูลสถานที่" : returnToDepartments ? "กลับไปที่สาขาวิชา" : "กลับไปที่รายการ"}</button><h2>${esc(b.name)}</h2>
  <div class="walk-actions">
  <button class="scan-card" data-qr-open>
    <span class="scan-image" aria-hidden="true" data-qr="${esc(handoff(selected))}"></span>
@@ -392,10 +457,18 @@ export function campus({ toast, modal, root, markerHtml }) {
    <span class="scan-mobile">${ui["qr-code"]}แชร์ผ่าน QR</span>
  </button>
  <button class="primary gps-start" data-navigate>${ui.navigate}เริ่มนำทางด้วย GPS</button>
- <small class="phone-tip">อนุญาตตำแหน่ง แล้วเดินตามเส้นสีน้ำเงิน</small>
+ <small class="phone-tip">อนุญาตให้ใช้ตำแหน่ง แล้วเดินตามเส้นสีน้ำเงิน น้องปลาทูจะไปกับคุณค่ะ</small>
  ${routeMode ? "" : `<button class="ghost" data-go>${ui.route}ดูเส้นทาง</button>`}
  </div>
+ ${routeMode && route ? '<button class="ghost wide" data-replay data-en="Replay route with Platoo">ให้น้องปลาทูพาไปอีกครั้ง</button>' : ""}
  ${routeMode ? routeInfo : detail}`;
+    const replay = results.querySelector("[data-replay]");
+    if (replay) replay.onclick = () => {
+      if (!guide.active) {
+        camera?.update(selected, route);
+        driver?.start(route, false, true);
+      }
+    };
     void fillQrCodes(results);
     results.scrollTop = 0;
     if ($("#from"))
@@ -416,23 +489,42 @@ export function campus({ toast, modal, root, markerHtml }) {
   }
   function choose(ids) {
     if (!ids?.length) return;
-    input.value = "";
+    if (!selected && !returnToDepartments) {
+      previousLists.push({groupIds, query:input.value, top:results.scrollTop,
+        page:window.scrollY, mode, view:camera?.snapshot()});
+    }
     if (ids.length === 1) select(ids[0]);
     else {
+      groupIds = ids;
+      input.value = "";
       select(null);
-      list(ids.map(find), "เลือกสถานที่ในอาคารนี้");
     }
   }
-  input.oninput = () => select(null);
+  function back() {
+    if (routeMode) return select(selected);
+    if (returnToDepartments) return returnToDepartments();
+    const previous = previousLists.pop();
+    groupIds = previous?.groupIds ?? null;
+    if (previous) input.value = previous.query;
+    select(null);
+    if (!previous) return;
+    results.scrollTop = previous.top;
+    window.scrollTo({top:previous.page, behavior:"instant"});
+    if (previous.mode === mode && previous.view) camera?.restore(previous.view);
+  }
+  input.oninput = () => {
+    clearOrigin();
+    select(null);
+  };
   input.onkeydown = e => {
     if (e.key === "Enter" && search(input.value).length === 1)
-      select(search(input.value)[0].id);
+      choose([search(input.value)[0].id]);
   };
   results.onclick = e => {
     const d = e.target.closest("button")?.dataset;
     if (!d) return;
-    if (d.id) select(d.id);
-    if ("back" in d) select(routeMode ? selected : null);
+    if (d.id) choose([d.id]);
+    if ("back" in d) back();
     if ("go" in d) select(selected, true);
     if ("navigate" in d && selected) {
       stop();
@@ -614,7 +706,9 @@ export function campus({ toast, modal, root, markerHtml }) {
     },
     leave,
     stop,
-    select(id, route) {
+    select(id, route, onBack) {
+      clearOrigin();
+      returnToDepartments = onBack;
       input.value = "";
       select(id, route);
     },

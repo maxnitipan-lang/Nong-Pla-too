@@ -1,6 +1,57 @@
 import { building3dStyle } from "/shared/building3dStyles.js";
-import { COURTYARD, COURTYARD_LINKS } from "/shared/campusAreas.js";
+import {
+  bankPlot,
+  cafeRestroomRing,
+  grid,
+  campusOrigin,
+  campusRoads,
+} from "./facilities.js";
+import {
+  FOOTBALL_FIELD,
+  COURTYARD,
+  COURTYARD_LINKS,
+} from "/shared/campusAreas.js";
 export let FOOTPRINTS = { buildings: [], roads: [] };
+
+// Approximate campus outline on the same metre grid as the buildings. The two
+// breaks line up with the main drive and the service drive beside the gym.
+export function campusBoundary(project) {
+  const origin = project(...campusOrigin());
+  const line = points =>
+    points.map(([u, v]) => grid(u, v).map((value, i) => value + origin[i]));
+  const front = line([
+    [-141.9, -110],
+    [-127, -113.6],
+    [-119, -116.7],
+    [-110, -123.2],
+    [-64, -136.95],
+    [-6, -153.05],
+    [6.8, -156.4],
+  ]);
+  const perimeter = line([
+    [16.45, -158.95],
+    [72, -172.5],
+    [80, -170.5],
+    [89, -148.5],
+    [113, -77],
+    [119, -31],
+    [141, 55],
+    [141, 108],
+    [65.7, 127.2],
+    [-19, 147.7],
+    [-28.6, 144.7],
+    [-106.7, -11.8],
+    [-151.1, -105.9],
+  ]);
+  return {
+    outline: [...front, ...perimeter],
+    runs: [front, perimeter],
+    gates: [
+      [front.at(-1), perimeter[0]],
+      [perimeter.at(-1), front[0]],
+    ],
+  };
+}
 // Draw pedestrian links from the same coordinates used by the directions.
 export function withWalkways(foot, graph) {
   const nodes = new Map(graph.nodes.map(n => [n.id, [n.lat, n.lng]]));
@@ -28,7 +79,7 @@ export function setFootprints(data) {
           ? { ...b, ring: COURTYARD }
           : b
       ),
-    roads: [...source.roads, ...COURTYARD_LINKS],
+    roads: [...campusRoads(source.roads), ...COURTYARD_LINKS],
   };
 }
 
@@ -150,6 +201,7 @@ function boxPoly({ c, u, v, a, b }) {
 
 function roofRiseFor(style, poly) {
   if (!style || !style.roofType || style.roofType === "flat") return 0;
+  if (style.roofRise != null) return style.roofRise;
   const { b } = orientedBox(poly);
   return style.roofType === "gable"
     ? Math.min(b * 0.45, 4.5)
@@ -165,7 +217,7 @@ function parkingLot(project, building) {
     s = Math.sin(angle);
   const pointOnLot = ([u, v]) => [x + c * u + s * v, z - s * u + c * v];
   const poly = [
-    [-1, 13],
+    [1, 13],
     [10, 9],
     [52, 9],
     [53, 20],
@@ -174,7 +226,7 @@ function parkingLot(project, building) {
     [8, 37],
     [11.4, 22.9],
     [3, 20.6],
-    [-3.4, 20.6],
+    [-1, 20.6],
   ].map(pointOnLot);
   const rows = [
     { x: 12, z: 12.6, angle: 0, count: 14, covered: 10, front: 1 },
@@ -211,7 +263,38 @@ function parkingLot(project, building) {
   };
 }
 
+// Model envelopes measured in metres on the campus grid. The imported outlines
+// include awnings and some road surface. Keep the displayed buildings inside
+// the kerbs without moving any surveyed pin or walking-network coordinate.
+// Columns: west, east, north, south. Only apply to the matching campus plots.
+const plots = {
+  // Shared hall. The east and west paths end just outside the doorways.
+  canteen: [28.4, 61.5, 37.5, 78],
+  "machine-shop": [81.4, 100.6, -60.5, -13.95],
+  "building-10": [71.85, 107, -4.4, 20],
+  "ivec-central-5": [23, 40.5, -4.6, 19.5],
+  "ict-building": [73.2, 121.2, 39.35, 67.35],
+  "wc-food": [73.1, 87.1, 102, 110.9],
+  "home-economics": [28.5, 60.8, 95.5, 109],
+  "fix-it-center": [-14, -5, -147.8, -134.3],
+  "school-bank": bankPlot,
+  "supplies-dept": [26, 32, 111.7, 123.5],
+  "student-development": [-20.3, 20, 111, 126],
+};
+function fitPlot(id, poly, origin) {
+  const limits = plots[id];
+  if (!limits) return poly;
+  const [west, east, north, south] = limits;
+  const at = (u, v) => grid(u, v).map((value, i) => value + origin[i]);
+  const c = at((west + east) / 2, (north + south) / 2);
+  const old = polygonCentroid(poly);
+  if (Math.hypot(c[0] - old[0], c[1] - old[1]) > 10) return poly;
+  return [at(west, north), at(east, north), at(east, south), at(west, south)];
+}
+
 export function placeBuildings(buildings, project, styleOf = building3dStyle) {
+  const origin = project(...campusOrigin());
+  const courtyard = buildings.find(b => b.id === "parking-10");
   const parking = buildings.find(b => b.id === "parking-1");
   const isStrip = f =>
     f.kind === "roof" && f.osmId >= 830679891 && f.osmId <= 830679895;
@@ -223,12 +306,16 @@ export function placeBuildings(buildings, project, styleOf = building3dStyle) {
     .filter(f => !lot || !isStrip(f))
     .map(f => ({
       f,
-      poly: f.ring.map(([lat, lng]) => project(lat, lng)),
+      poly: (f.osmId === 830665352 && buildings.some(b => b.id === "wc-cafe")
+        ? cafeRestroomRing()
+        : f.ring
+      ).map(([lat, lng]) => project(lat, lng)),
     }));
   const claimed = new Map();
   const loose = [];
 
   for (const b of buildings) {
+    if (b === courtyard) continue;
     if (lot && b.id === "parking-1") continue;
     const lat = Number(b.latitude);
     const lng = Number(b.longitude);
@@ -257,8 +344,42 @@ export function placeBuildings(buildings, project, styleOf = building3dStyle) {
         best = i;
       }
     });
+    if (best >= 0 && b.id === "personnel-registration") {
+      // Shift the facade toward the roundabout, keeping the original GPS fix.
+      shapes[best].poly = shapes[best].poly.map(([x, z]) => [
+        x - 0.38,
+        z - 1.35,
+      ]);
+    }
     if (best >= 0) claimed.set(best, [...(claimed.get(best) ?? []), b]);
     else loose.push({ b, p });
+  }
+
+  // The cafe occupies the end of Building 1 nearest its own pin. Partition
+  // only the shared footprint, leaving independently surveyed outlines alone.
+  for (const [i, owners] of claimed) {
+    const cafe = owners.find(b => b.id === "plernfae-cafe");
+    const block = owners.find(b => b.id === "building-1");
+    if (!cafe || !block || owners.length !== 2) continue;
+    const s = shapes[i],
+      box = orientedBox(s.poly);
+    const { c, u, v, a, b } = box;
+    if (a < 16 || b < 4) continue;
+    const pin = project(+cafe.latitude, +cafe.longitude);
+    const side = (pin[0] - c[0]) * u[0] + (pin[1] - c[1]) * u[1] > 0 ? 1 : -1;
+    const offset = (along, across = 0) =>
+      c.map((n, k) => n + side * along * u[k] + across * v[k]);
+    // The cafe backs onto the end wall. Fit its facade across the block
+    // and retain the exported model's width-to-depth ratio.
+    const half = Math.min((b * 11.905) / 19.01, a * 0.4);
+    s.poly = boxPoly({ ...box, c: offset(-half), a: a - half });
+    claimed.set(i, [block]);
+    claimed.set(shapes.length, [cafe]);
+    shapes.push({
+      f: s.f,
+      poly: boxPoly({ u, v, c: offset(a - half), a: half, b }),
+    });
+    break;
   }
 
   const wallHeight = owners => {
@@ -275,7 +396,65 @@ export function placeBuildings(buildings, project, styleOf = building3dStyle) {
   shapes.forEach((s, i) => {
     const owners = claimed.get(i);
     const roofOnly = s.f.kind === "roof";
+    const sharedHall =
+      owners?.some(o => o.id === "canteen") &&
+      owners.some(o => o.id === "auditorium");
+    if (sharedHall) s.poly = fitPlot("canteen", s.poly, origin);
+    else if (owners?.length === 1)
+      s.poly = fitPlot(owners[0].id, s.poly, origin);
     const c = polygonCentroid(s.poly);
+    if (courtyard && s.f.osmId === 830679886 && roofOnly) {
+      // Two illustrative rows with a central drive aisle, clear of perimeter roads.
+      const [x, z] = project(courtyard.latitude, courtyard.longitude);
+      const u = grid(0, -1),
+        v = grid(1, 0);
+      const pitch = 2.75,
+        rows = [];
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 6; i++) {
+          const cx = (i - 2.5) * pitch,
+            cz = side * 4.35;
+          const outline = [
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1],
+          ].map(([a, b]) => {
+            const l = cx + (a * pitch) / 2,
+              d = cz + b * 2.4;
+            return [x + l * u[0] + d * v[0], z + l * u[1] + d * v[1]];
+          });
+          rows.push({ x: cx, z: cz, front: -side, outline });
+        }
+      }
+      const bounds = [
+        [-8.9, -6.9],
+        [8.9, -6.9],
+        [8.9, 6.9],
+        [-8.9, 6.9],
+      ].map(([l, d]) => [x + l * u[0] + d * v[0], z + l * u[1] + d * v[1]]);
+      placed.push({
+        ids: [courtyard.id],
+        poly: bounds,
+        height: 3.2,
+        roofRise: 0,
+        roofOnly: false,
+        style: null,
+        accent: courtyard.accent,
+        anchor: point(x, 3.2, z),
+        parking: {
+          outdoor: true,
+          slab: s.poly,
+          x,
+          z,
+          angle: Math.atan2(-u[1], u[0]),
+          rows,
+          pitch,
+          slabHeight: SLAB_TOP_M,
+        },
+      });
+      return;
+    }
     if (owners) {
       const style = styleOf(owners[0].id);
       const height = wallHeight(owners);
@@ -293,6 +472,13 @@ export function placeBuildings(buildings, project, styleOf = building3dStyle) {
         // ก่อสร้าง right) get their own label there.
         pins: owners.map(o => {
           const [x, z] = project(Number(o.latitude), Number(o.longitude));
+          // The auditorium GPS point is on the west approach. Inset only its label.
+          if (sharedHall && o.id === "auditorium")
+            return {
+              id: o.id,
+              x: x + (c[0] - x) * 0.3,
+              z: z + (c[1] - z) * 0.3,
+            };
           return { id: o.id, x, z };
         }),
       });
@@ -318,28 +504,35 @@ export function placeBuildings(buildings, project, styleOf = building3dStyle) {
   });
   // Buildings OSM doesn't have are turned to the campus grid (the usual angle of the college blocks).
   angles.sort((x, y) => x - y);
-  const grid = angles.length ? angles[Math.floor(angles.length / 2)] : 0;
+  const gridAngle = angles.length ? angles[Math.floor(angles.length / 2)] : 0;
   for (const { b, p } of loose) {
     const style = styleOf(b.id);
     // Open areas (the football field): a pin and label on the ground, no building box.
     if (style.open) {
+      const field = FOOTBALL_FIELD.map(ll => project(...ll));
+      const [x, z] = polygonCentroid(field);
       placed.push({
         ids: [b.id],
-        poly: boxPoly({ c: p, u: [1, 0], v: [0, 1], a: 4, b: 4 }),
+        poly: field,
         height: 0.4,
         roofRise: 0,
         roofOnly: false,
         open: true,
         accent: b.accent,
         style,
-        anchor: point(p[0], 1, p[1]),
+        anchor: point(x, 1, z),
       });
       continue;
     }
     const [len, wid] = style.size ?? FALLBACK_SIZE;
-    const angle = grid + ((style.turn ?? 0) * Math.PI) / 180;
+    const angle = gridAngle + ((style.turn ?? 0) * Math.PI) / 180;
     const u = [Math.cos(angle), Math.sin(angle)];
-    const poly = boxPoly({ c: p, u, v: [-u[1], u[0]], a: len / 2, b: wid / 2 });
+    const poly = fitPlot(
+      b.id,
+      boxPoly({ c: p, u, v: [-u[1], u[0]], a: len / 2, b: wid / 2 }),
+      origin
+    );
+    const [x, z] = polygonCentroid(poly);
     const height = wallHeight([b]);
     const roofRise = roofRiseFor(style, poly);
     placed.push({
@@ -350,7 +543,7 @@ export function placeBuildings(buildings, project, styleOf = building3dStyle) {
       roofOnly: false,
       accent: b.accent,
       style,
-      anchor: point(p[0], height + roofRise, p[1]),
+      anchor: point(x, height + roofRise, z),
     });
   }
   return { placed, context };
@@ -359,4 +552,4 @@ export function placeBuildings(buildings, project, styleOf = building3dStyle) {
 function point(x, y, z) {
   return { x, y, z };
 }
-export { polygonCentroid, boxPoly };
+export { polygonCentroid, boxPoly, distToSegment };

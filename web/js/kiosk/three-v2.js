@@ -44,7 +44,12 @@ export function create(canvas, { center, frame, tick, fail, places, dark }) {
     resize() {
       scene.resize(canvas.clientWidth, canvas.clientHeight);
     },
-    project({ x, y, z }) {
+    project({ x, y, z }, id) {
+      // Nearby labels otherwise float over the figure even behind the stone screen.
+      if (id && scene.landmark && scene.camera.position.distanceTo(scene.landmark.position) < 24
+        && controls.target.distanceTo(scene.landmark.position) < 7) return null;
+      const visual = scene.byId.get(id);
+      if (visual?.detailModel) y = visual.placed.anchor.y;
       let out = {};
       return scene.toScreenXYZ(x, y + 1, z, out) ? [out.x, out.y] : null;
     },
@@ -87,7 +92,7 @@ export function create(canvas, { center, frame, tick, fail, places, dark }) {
         delta.setLength(
           Math.min(
             850,
-            Math.max(45, length * Math.exp(t * (act === "in" ? -1.35 : 1.35)))
+            Math.max(controls.minDistance, length * Math.exp(t * (act === "in" ? -1.35 : 1.35)))
           )
         );
       else {
@@ -104,8 +109,19 @@ export function create(canvas, { center, frame, tick, fail, places, dark }) {
       scene.clampTarget();
       scene.invalidate();
     },
+    snapshot() {
+      return {position:camera.position.clone(), target:controls.target.clone()};
+    },
+    restore(view) {
+      scene.tween = null;
+      camera.position.copy(view.position);
+      controls.target.copy(view.target);
+      controls.update();
+      scene.invalidate();
+    },
     update(id, route) {
-      scene.setRoute(route);
+      // The kiosk uses a screen-aligned mascot instead of the sphere.
+      scene.setRoute(route, undefined, undefined, false);
       scene.setSelected(id, !route);
       if (route) scene.frameRoute(route);
       else if (!id) scene.resetView(480);
