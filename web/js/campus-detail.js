@@ -1,7 +1,12 @@
 // Decorative, unsurveyed detail only. No new waypoints or pick targets.
 // All geometry is generated in metres from the existing site plan.
 import * as T from "three";
-import { orientedBox, pointInPolygon, FLOOR_M } from "./kiosk/placement.js";
+import {
+  orientedBox,
+  pointInPolygon,
+  distToSegment,
+  FLOOR_M,
+} from "./kiosk/placement.js";
 
 function tile(size, draw) {
   const canvas = document.createElement("canvas");
@@ -112,7 +117,7 @@ export function alignedUV(geometry, poly, stepX, stepZ, ground = false) {
 }
 
 // Batch box beams, trunks and foliage. Only the original shells are raycast.
-function batch(parent, shape, items, cast = true) {
+export function batch(parent, shape, items, cast = true) {
   if (!items.length) {
     shape.dispose();
     return;
@@ -137,7 +142,7 @@ function batch(parent, shape, items, cast = true) {
   parent.add(mesh);
 }
 
-export function addArchitecture(parent, placed) {
+export function addArchitecture(parent, placed, walkEnds = []) {
   const bars = [],
     slabs = [];
   function beam(a, b, h, d, col) {
@@ -155,7 +160,7 @@ export function addArchitecture(parent, placed) {
     ]);
   }
   for (const p of placed) {
-    if (p.open) continue;
+    if (p.open || p.ids.includes("school-bank")) continue;
     const { poly, style, height: H, roofRise: r } = p;
     const box = orientedBox(poly),
       white = "#fffdf5";
@@ -168,6 +173,62 @@ export function addArchitecture(parent, placed) {
       const len = Math.hypot(x - u, z - v);
       if (len < 0.2) continue;
       const along = (y, h, d, color) => beam([x, y, z], [u, y, v], h, d, color);
+      if (p.ids.includes("canteen") && len > 8) {
+        // Align a full-height entrance with the end of each approach path.
+        const end = walkEnds.find(p => distToSegment(p, [x, z], [u, v]) < 1.5);
+        const centre = end
+          ? ((end[0] - x) * (u - x) + (end[1] - z) * (v - z)) / (len * len)
+          : 0.5;
+        const left = Math.max(1, Math.round((centre * len) / 6 - 0.5));
+        const right = Math.max(1, Math.round(((1 - centre) * len) / 6 - 0.5));
+        const start = Math.max(0.2, Math.min(0.8, centre)) - 2.65 / len;
+        const stop = start + 5.3 / len;
+        const edge = j =>
+          j <= left
+            ? (start * j) / left
+            : stop + ((1 - stop) * (j - left - 1)) / right;
+        const pos = (t, y) => [x + (u - x) * t, y, z + (v - z) * t];
+        along(H - 0.65, 0.42, 0.52, white);
+        for (let j = 0; j <= left + right; j++) {
+          const door = j === left;
+          const a = edge(j) + 0.35 / len,
+            b = edge(j + 1) - 0.35 / len;
+          const bottom = door ? 0.16 : 1.22,
+            top = H - 0.95;
+          const middle = (bottom + top) / 2;
+          beam(
+            pos(a, middle),
+            pos(b, middle),
+            top - bottom,
+            0.3,
+            door ? "#203238" : "#365565"
+          );
+          if (door) {
+            beam(pos(a, top + 0.12), pos(b, top + 0.12), 0.2, 1.85, style.roof);
+          } else {
+            beam(pos(a, bottom), pos(b, bottom), 0.12, 0.45, white);
+            for (let k = 1; k <= 3; k++) {
+              const t = a + (k * (b - a)) / 4;
+              beam(
+                pos(t - 0.055 / len, middle),
+                pos(t + 0.055 / len, middle),
+                top - bottom,
+                0.38,
+                "#b7c3bf"
+              );
+            }
+          }
+          const postHeight = H - 0.3;
+          beam(
+            pos(edge(j) - 0.24 / len, postHeight / 2),
+            pos(edge(j) + 0.24 / len, postHeight / 2),
+            postHeight,
+            0.52,
+            white
+          );
+        }
+        continue;
+      }
       if (flat) {
         along(H + 0.77, 0.6, 0.38, white);
         along(H + 1.08, 0.11, 0.46, "#dee5e6");
@@ -279,7 +340,7 @@ export function addArchitecture(parent, placed) {
   }
 }
 
-export function addLandscape(parent, polys, roads, bounds) {
+export function addLandscape(parent, polys, roads, bounds, boundary = []) {
   const grove = new T.Group(),
     trunks = [],
     crowns = [],
@@ -289,17 +350,22 @@ export function addLandscape(parent, polys, roads, bounds) {
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const { min, max } = bounds;
   const segments = [];
-  const segment = (a, b, w) => {
+  // The offset second crown reaches up to (0.73 + 0.72) times the radius.
+  const crownReach = 1.45;
+  const segment = (a, b, w, reach = 1) => {
     const [x, z] = a,
       dx = b[0] - x,
       dz = b[1] - z;
     const l2 = dx * dx + dz * dz;
-    if (l2 > 0.01) segments.push({ x, z, dx, dz, l2, w });
+    if (l2 > 0.01) segments.push({ x, z, dx, dz, l2, w, reach });
   };
   for (const poly of polys)
     poly.forEach((a, i) => segment(a, poly[(i + 1) % poly.length], 1.8));
+  boundary.forEach((a,i) => segment(a,boundary[(i+1)%boundary.length],.85,crownReach));
   for (const { path, width } of roads)
-    path.slice(1).forEach((b, i) => segment(path[i], b, width / 2 + 0.35));
+    path
+      .slice(1)
+      .forEach((b, i) => segment(path[i], b, width / 2 + 1.1, crownReach));
   function plant(x, z, r) {
     if (
       x < min.x - 160 ||
@@ -319,7 +385,9 @@ export function addLandscape(parent, polys, roads, bounds) {
         const u = x - s.x,
           v = z - s.z,
           t = Math.max(0, Math.min(1, (u * s.dx + v * s.dz) / s.l2));
-        return (u - s.dx * t) ** 2 + (v - s.dz * t) ** 2 < (r + s.w) ** 2;
+        return (
+          (u - s.dx * t) ** 2 + (v - s.dz * t) ** 2 < (r * s.reach + s.w) ** 2
+        );
       })
     )
       return;
@@ -380,7 +448,7 @@ export function addLandscape(parent, polys, roads, bounds) {
         for (const side of [-1, 1]) {
           if (rand() < 0.32) continue;
           const r = 2.3 + 1.2 * rand(),
-            offset = side * (width / 2 + r + 1.4);
+            offset = side * (width / 2 + crownReach * r + 1.4);
           plant(x + dx * d + dz * offset, z + dz * d - dx * offset, r);
         }
       }

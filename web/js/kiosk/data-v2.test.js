@@ -5,6 +5,7 @@ import { COURTYARD_LINKS } from "../../../shared/campusAreas.js";
 import { planCampusRoute } from "../../../shared/walkNetwork.js";
 import { english, englishAnswer } from "./language.js";
 import { walkUpdate } from "./walk-progress.js";
+import { addFacilities } from "./facilities.js";
 import {
   makeProjector,
   placeBuildings,
@@ -33,6 +34,35 @@ const load = buildings =>
   );
 describe("Kiosk V2", () => {
   beforeEach(() => load(CAMPUS_BUILDINGS));
+  it("connects the cafe and adjacent WC to the main walk with a clear gap between the two buildings", () => {
+    const project = makeProjector(CAMPUS_OVERVIEW.mapCenter);
+    const {network,places} = addFacilities(CAMPUS_BUILDINGS, graph);
+    setFootprints(JSON.parse(readFileSync("shared/data/campusFootprints.json","utf8")));
+    const {placed}=placeBuildings(places,project);
+    const span = id => placed.find(p=>p.ids.includes(id)).poly.map(([x,z])=>.26821*x+.96336*z);
+    expect(Math.min(...span("wc-cafe"))-Math.max(...span("plernfae-cafe"))).toBeGreaterThan(2.9);
+    for (const id of ["plernfae-cafe","wc-cafe"]) {
+      const path=routeTo(starts.find(n=>n.gate),id).path;
+      const node=network.nodes.find(n=>n.buildingId===id);
+      expect(path.at(-1)).toEqual([node.lat,node.lng]);
+      const other = placed.find(p=>p.ids.includes(id==="wc-cafe"?"plernfae-cafe":"wc-cafe"));
+      for(let i=1;i<path.length;i++){
+        const a=project(...path[i-1]),b=project(...path[i]);
+        for(let k=0;k<=20;k++)
+          expect(pointInPolygon(a.map((v,j)=>v+(b[j]-v)*k/20),other.poly)).toBe(false);
+      }
+    }
+  });
+  it("finds three distinct restroom footprints and routes from the gate", () => {
+    setFootprints(JSON.parse(readFileSync("shared/data/campusFootprints.json", "utf8")));
+    const {placed} = placeBuildings(search(""), makeProjector(CAMPUS_OVERVIEW.mapCenter));
+    expect(search("ห้องน้ำ")).toHaveLength(3);
+    expect(search("เพลินแฟร์").map(b=>b.id)).toEqual(["plernfae-cafe"]);
+    for (const wc of search("WC")) {
+      expect(placed.find(p => p.ids.includes(wc.id)).ids).toEqual([wc.id]);
+      expect(routeTo(starts.find(n=>n.gate),wc.id)?.path.length).toBeGreaterThan(1);
+    }
+  });
   it("gives parking its own selectable lot with a clear path to the entrance", () => {
     const foot = JSON.parse(
       readFileSync("shared/data/campusFootprints.json", "utf8")
@@ -59,6 +89,21 @@ describe("Kiosk V2", () => {
           false
         );
       }
+    }
+  });
+  it("finds the outdoor lot separately and routes to its edge clear of parked cars", () => {
+    const project = makeProjector(CAMPUS_OVERVIEW.mapCenter);
+    const {places} = addFacilities(CAMPUS_BUILDINGS, graph);
+    setFootprints(JSON.parse(readFileSync("shared/data/campusFootprints.json", "utf8")));
+    const id = "parking-10";
+    expect(search("ที่จอดรถ").map(b=>b.id)).toContain(id);
+    const {placed} = placeBuildings(places,project);
+    const lot = placed.find(p=>p.ids.includes(id));
+    expect(lot.parking.outdoor).toBe(true);
+    const end = project(...routeTo(starts.find(n=>n.gate),id).path.at(-1));
+    for (const row of lot.parking.rows) {
+      expect(row.outline.every(pt=>pointInPolygon(pt,lot.poly))).toBe(true);
+      expect(pointInPolygon(end,row.outline)).toBe(false);
     }
   });
   const gps = (lat, lng, accuracy = 4) => ({ lat, lng, accuracy });

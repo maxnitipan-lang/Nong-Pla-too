@@ -2,6 +2,14 @@
 // (route steps, the route panel and spoken directions). Thai name → English name.
 
 const NAMES = {
+  "ห้องน้ำข้างร้านเพลินแฟ": "Restroom by Plernfae Cafe",
+  "ห้องน้ำระหว่างอาคาร 10 กับตึก ICT": "Restroom between Building 10 and ICT",
+  "ห้องน้ำข้างแผนกอาหารและโภชนาการ": "Restroom by Food and Nutrition",
+  "ลานจอดรถหน้าอาคาร 10": "Building 10 parking lot",
+  "ที่จอดรถ": "Parking",
+  "ลานจอดรถกลางแจ้งระหว่างอาคาร 10 กับ สอฐ. ภาคกลาง 5": "Outdoor parking between Building 10 and IVEC Central 5",
+  "ห้องน้ำ": "Restroom",
+  "จุดเข้าห้องน้ำโดยประมาณ": "Approximate restroom entrance",
   // walk-network landmarks
   "ประตูวิทยาลัย": "the college gate",
   "ช่างยนต์": "Auto Mechanics",

@@ -137,6 +137,7 @@ QR ข่าวสารวิทยาลัย|College news QR code
 ยังไม่มีข้อมูลทางเดินถึงทางเข้าจุดนี้ ลองสอบถามประชาสัมพันธ์ค่ะ|No mapped route to this entrance. Ask at the information desk.
 ข้อมูลสถานที่|Place details
 กลับไปที่รายการ|Back to list
+กลับไปที่สาขาวิชา|Back to departments
 ดูเส้นทาง|Directions
 ส่งไปมือถือ|Send to phone
 สแกนด้วยมือถือ|Scan with your phone
@@ -144,7 +145,7 @@ QR ข่าวสารวิทยาลัย|College news QR code
 มือถือจะนำทางให้ระหว่างเดิน|Your phone guides you as you walk.
 ขยาย QR|Enlarge QR
 แชร์ผ่าน QR|Share QR
-อนุญาตตำแหน่ง แล้วเดินตามเส้นสีน้ำเงิน|Allow location access, then follow the blue line.
+อนุญาตให้ใช้ตำแหน่ง แล้วเดินตามเส้นสีน้ำเงิน น้องปลาทูจะไปกับคุณค่ะ|Allow location access and follow the blue line. Platoo will ride along with you.
 สแกนแล้วเดินตามบนมือถือ|Scan to navigate on your phone
 เปิดกล้องมือถือ สแกน QR แล้วแตะลิงก์|Scan the QR code with your camera and open the link.
 แตะ “เริ่มนำทางด้วย GPS” แล้วอนุญาตตำแหน่ง|Tap “Start GPS navigation” and allow location access.

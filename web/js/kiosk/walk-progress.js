@@ -42,5 +42,5 @@ export function walkUpdate(id, fix, previous) {
     next && next.maneuver !== "arrive"
       ? Math.max(1, Math.round(next.startAlong - along))
       : remaining;
-  return { fix, route, reroute, arrived, remaining, index, step, next, until };
+  return { fix, route, along, reroute, arrived, remaining, index, step, next, until };
 }

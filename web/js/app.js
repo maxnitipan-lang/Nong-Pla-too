@@ -1346,8 +1346,14 @@ const actions = {
   "department-show": (el) => {
     if (nav.state.targetId && nav.state.targetId !== el.dataset.id) nav.clear();
     state.selectedId = el.dataset.id;
+    const top = window.scrollY;
+    const back = state.view === "departments" ? () => {
+      state.selectedId = null;
+      go("departments");
+      window.scrollTo({top, behavior:"instant"});
+    } : null;
     go("map");
-    kioskV2?.select(state.selectedId);
+    kioskV2?.select(state.selectedId, false, back);
   },
   install: async () => {
     const prompt = state.installPrompt;

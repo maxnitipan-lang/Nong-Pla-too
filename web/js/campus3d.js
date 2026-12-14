@@ -1,3 +1,4 @@
+import { focusShrine, updateShrine } from "./vishvakarma.js";
 // (Converted from client/src/lib/campus3d.ts. In the browser "three" and "three/addons/…" come
 // from web/vendor/three via the import map in the HTML page.)
 /**
@@ -13,7 +14,10 @@
  */
 import { campusTextures, alignedUV, facadeUV, addArchitecture, addLandscape } from "./campus-detail.js";
 import { addParking } from "./parking.js";
+import { addFence, addBankFront } from "./campus-frontage.js";
+import { campusBoundary } from "./kiosk/placement.js";
 import * as THREE from "three";
+import { campusModelId, loadCampusModels, cancelCampusModels, paintDetailedModel } from "./campus-models.js";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -188,7 +192,8 @@ function roofGeometry(p) {
   const roof = [];
   const ends = [];
   if (type === "gable") {
-    const e = H - 0.15; // eave height (a touch below the wall top, so no gap shows)
+    // A shallow roof should still clear the wall cap inside its metre of overhang.
+    const e = H - Math.min(0.15, 0.65 * r / B);
     tri(roof, at(-A, e, -B), at(A, e, -B), at(A, H + r, 0), at(-A, e, -B), at(A, H + r, 0), at(-A, H + r, 0));
     tri(roof, at(-A, e, B), at(-A, H + r, 0), at(A, H + r, 0), at(-A, e, B), at(A, H + r, 0), at(A, e, B));
     // Gable-end triangles, flush with the walls.
@@ -326,6 +331,7 @@ export class CampusScene {
   }
 
   dispose() {
+    cancelCampusModels(this);
     cancelAnimationFrame(this.raf);
     const canvas = this.renderer.domElement;
     canvas.removeEventListener("pointerdown", this.onPointerDown);
@@ -403,14 +409,15 @@ export class CampusScene {
       if(curb) curbs.push(curb);
       if(r.kind!=="footway" && path.length>1 && r.width>=4.5) {
         for(const dash of dashes(path,isMajor?4:2.15,isMajor?3:3.6)){
-          const mark=ribbon(dash,isMajor?0.32:0.22,isMajor?0.25:0.29);
+          const mark=ribbon(dash,isMajor?0.32:0.22,isMajor?0.35:0.29);
           if(mark) (isMajor ? divider : lane).push(mark);
         }
       }
       const g = ribbon(
         path,
         r.width,
-        isMajor ? 0.22 : 0.26
+        // Cover side-road end caps and white dashes at the highway edge.
+        isMajor ? 0.32 : 0.26
       );
       if (g) (isMajor ? major : minor).push(g);
     }
@@ -447,7 +454,7 @@ export class CampusScene {
     );
 
     grass.rotation.x = -Math.PI / 2;
-    grass.position.y = 0.3; // above the roads (0.22–0.26)
+    grass.position.y = 0.3; // above the lawn and internal driveways
     grass.receiveShadow = true;
     this.ground.add(grass);
     const lines = pitchMarkings()
@@ -461,6 +468,7 @@ export class CampusScene {
 
   /** Rebuild every building from the current list (pins/floors may have been edited in admin). */
   setBuildings(buildings) {
+    cancelCampusModels(this);
     disposeObject(this.buildingGroup); // buildings, lawn and selection ring
     this.buildingGroup.clear();
     this.halo = null;
@@ -469,16 +477,12 @@ export class CampusScene {
 
     const { placed, context } = placeBuildings(buildings, this.project);
 
-    // Only recolor the model. Preserve footprint, roof type, height and source data.
-    for (const p of placed) {
-      if (!p.open && !p.parking) p.style = {...p.style, wall:"#fffdf5", roof:"#508bb8", trim:"#6daeb1"};
-    }
-    // Soft campus "lawn" under the real buildings, so the college reads as one place.
+    // The lawn ends at the railings and spans the openings at the gates.
     const box = new THREE.Box3();
     for (const p of placed) for (const [x, z] of p.poly) box.expandByPoint(new THREE.Vector3(x, 0, z));
     if (box.isEmpty()) box.set(new THREE.Vector3(-150, 0, -150), new THREE.Vector3(150, 0, 150));
-    const pad = 24;
-    const lawnShape = roundedRect(box.min.x - pad, box.min.z - pad, box.max.x + pad, box.max.z + pad, 26);
+    const boundary = campusBoundary(this.project);
+    const lawnShape = new THREE.Shape(boundary.outline.map(([x,z]) => new THREE.Vector2(x,-z)));
     const lawn = new THREE.Mesh(
       new THREE.ShapeGeometry(lawnShape),
       new THREE.MeshStandardMaterial({ color: this.palette.campus, map:this.tiles.grass, roughness: 1 })
@@ -488,12 +492,31 @@ export class CampusScene {
     this.lawn = lawn;
     lawn.receiveShadow = true;
     this.buildingGroup.add(lawn);
+    addFence(this.buildingGroup, boundary);
 
     const all = [...context, ...placed];
-    addArchitecture(this.buildingGroup, placed.filter(p => !p.parking));
+    const walkEnds = FOOTPRINTS.roads.filter(r => r.kind === "walkway")
+      .flatMap(r => [r.path[0], r.path.at(-1)]).map(ll => this.project(...ll));
+    addArchitecture(this.buildingGroup, placed.filter(p => !p.parking && !campusModelId(p)), walkEnds);
     const field=FOOTBALL_FIELD.map(([lat,lng])=>this.project(lat,lng));
     const roads=FOOTPRINTS.roads.map(r=>({width:r.width,path:r.path.map(([lat,lng])=>this.project(lat,lng))}));
-    this.grove=addLandscape(this.buildingGroup,[field,...all.map(p=>p.poly)],roads,box);
+    const noTrees = [field, ...all.map(p => p.poly)];
+    // Keep the lawn and approach beside the cafe restroom clear.
+    const wc = placed.find(p => p.ids.includes("wc-cafe"));
+    if (wc) {
+      const {c,u,v} = orientedBox(wc.poly);
+      const along = Math.sign(u[0]), across = Math.sign(v[1]);
+      noTrees.push([[-7,-2],[14,-2],[14,11],[-7,11]].map(([a,b]) =>
+        c.map((n,k) => n + along*a*u[k] + across*b*v[k])));
+    }
+    const cafe = placed.find(p => campusModelId(p) === "plernfae-cafe");
+    if (cafe) {
+      // Reserve the space between the storefront and the pedestrian path.
+      const {v} = orientedBox(cafe.poly);
+      const shift = Math.sign(v[0]) * 8;
+      noTrees.push(cafe.poly.map(([x,z]) => [x + shift*v[0], z + shift*v[1]]));
+    }
+    this.grove=addLandscape(this.buildingGroup,noTrees,roads,box,boundary.outline);
     this.renderer.shadowMap.needsUpdate=true;
     const aprons=[];
     for (const p of all) {
@@ -517,7 +540,7 @@ export class CampusScene {
       if (p.open) {
         // nothing to build — the grass is drawn with the ground
       } else if (p.parking) {
-        parts.push(new THREE.Mesh(prism(p.poly,p.parking.slabHeight),roof));
+        parts.push(new THREE.Mesh(prism(p.parking.slab ?? p.poly,p.parking.slabHeight),roof));
         addParking(group,p);
       } else if (p.roofOnly) {
         // The slab starts at ground level, including where it crosses the lawn edge.
@@ -566,6 +589,28 @@ export class CampusScene {
         m.add(e);
         edges.push(e);
       }
+      if (campusModelId(p)) addArchitecture(group, [p]);
+      if (p.ids.includes("school-bank")) addBankFront(group,p);
+      if (p.ids[0]?.startsWith("wc-")) {
+        // Align a recessed-looking double door with the end of the access path.
+        const ends = roads.filter(r=>r.path.length).map(r=>r.path.at(-1));
+        const sides = p.poly.map(([x,z],i)=>{
+          const [x2,z2]=p.poly[(i+1)%p.poly.length];
+          const cx=(x+x2)/2, cz=(z+z2)/2;
+          return {cx,cz,angle:-Math.atan2(z2-z,x2-x),dist:Math.min(...ends.map(([a,b])=>Math.hypot(cx-a,cz-b)))};
+        });
+        const side=sides.sort((a,b)=>a.dist-b.dist)[0];
+        const door=new THREE.Group();
+        door.position.set(side.cx,0,side.cz);
+        door.rotation.y=side.angle;
+        for(const [x,y,w,h,d,color] of [[0,1.42,2.4,2.55,.36,"#f5fafb"],[-.52,1.3,.96,2.24,.4,"#13526a"],[.52,1.3,.96,2.24,.4,"#13526a"],[0,2.75,2.9,.18,1.4,"#118ca1"]]){
+          const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color}));
+          part.position.set(x,y,0);
+          part.userData.ids=p.ids;
+          door.add(part);
+        }
+        group.add(door);
+      }
       this.buildingGroup.add(group);
       const visual = { placed: p, mesh: group, wall, roof, trim, edges };
       this.visuals.push(visual);
@@ -589,6 +634,7 @@ export class CampusScene {
     this.home.camera.set(center.x - size * 0.42, size * 0.90, center.z + size * 0.99);
     this.paintSelection();
     this.dirty = true;
+    void loadCampusModels(this, orientedBox, roads);
     return placed;
   }
 
@@ -601,9 +647,12 @@ export class CampusScene {
     if (v && fly) {
       const parking = v.placed.parking;
       const [x,z]=parking ? polygonCentroid(v.placed.poly) : [v.placed.anchor.x,v.placed.anchor.z];
-      const distance=parking ? Math.max(66,80/this.camera.aspect) : this.opts.externalGestures ? 130 : 280;
+      const bank = id === "school-bank";
+      const distance=bank ? Math.max(48,31/this.camera.aspect) : parking ? Math.max(66,80/this.camera.aspect) : this.opts.externalGestures ? 130 : 280;
       this.flyTo(new THREE.Vector3(x,0,z), distance,570);
-      if(parking) this.tween.camTo.copy(this.tween.to).add(new THREE.Vector3(-.76,.55,-.35).multiplyScalar(distance));
+      if(bank) this.tween.camTo.copy(this.tween.to).add(new THREE.Vector3(-.83,.51,.23).normalize().multiplyScalar(distance));
+      else if(parking?.outdoor) this.tween.camTo.copy(this.tween.to).add(new THREE.Vector3(-.34,.88,.32).multiplyScalar(distance));
+      else if(parking) this.tween.camTo.copy(this.tween.to).add(new THREE.Vector3(-.76,.55,-.35).multiplyScalar(distance));
     }
   }
 
@@ -628,6 +677,7 @@ export class CampusScene {
       const dim = !!sel && !active && isCampus;
       const base = this.colorsFor(v.placed);
       const glow = new THREE.Color(v.placed.accent ?? "#1a73e8");
+      if (v.detailModel) { paintDetailedModel(v, active, dim, glow, this.palette === DARK_PALETTE ? new THREE.Color(this.palette.sky) : null); continue; }
       for (const [mat, color] of [
         [v.wall, base.wall],
         [v.roof, base.roof],
@@ -657,10 +707,10 @@ export class CampusScene {
         const dx = x - c[0];
         const dz = z - c[1];
         const l = Math.hypot(dx, dz) || 1;
-        const gap = sel.placed.parking ? 0.25 : 3;
+        const gap = sel.placed.parking ? 0 : 0.4;
         return [x + (dx / l) * gap, z + (dz / l) * gap];
       });
-      const g = ribbon([...ring, ring[0], ring[1]], sel.placed.parking ? 0.35 : 1.8, 0.3);
+      const g = ribbon([...ring, ring[0], ring[1]], sel.placed.parking ? 0.35 : 0.9, 0.3);
       if (g) {
         this.halo = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: this.opts.externalGestures ? "#ffaf15" : (sel.placed.accent ?? "#1a73e8") }));
         this.buildingGroup.add(this.halo);
@@ -733,11 +783,19 @@ export class CampusScene {
 
   clampTarget() {
     const t = this.controls.target;
+    const nearShrine = this.landmark && Math.hypot(t.x-this.landmark.position.x,t.z-this.landmark.position.z)<6;
+    this.controls.minDistance = nearShrine ? 1.35 : 45;
+    this.controls.maxPolarAngle = nearShrine ? 1.565 : 1.22;
+    const nearPlane=nearShrine ? .14 : 3;
+    if(this.camera.near!==nearPlane){
+      this.camera.near=nearPlane;
+      this.camera.updateProjectionMatrix();
+    }
     const c = t
       .clone()
       .clamp(
         new THREE.Vector3(this.bounds.min.x, 0, this.bounds.min.z),
-        new THREE.Vector3(this.bounds.max.x, 0, this.bounds.max.z)
+        new THREE.Vector3(this.bounds.max.x, nearShrine ? 6.4 : 0, this.bounds.max.z)
       );
     if (!c.equals(t)) {
       const delta = c.clone().sub(t);
@@ -748,7 +806,7 @@ export class CampusScene {
 
   // ----- route + walker ---------------------------------------------------------
 
-  setRoute(route, approach, activeStep) {
+  setRoute(route, approach, activeStep, showPin = true) {
     if (this.grove && this.grove.visible === !!route) {
       this.grove.visible = !route;
       this.renderer.shadowMap.needsUpdate = true;
@@ -776,29 +834,31 @@ export class CampusScene {
       if (casing) this.routeGroup.add(new THREE.Mesh(casing, new THREE.MeshBasicMaterial({ color: "#ffffff" })));
       if (line) this.routeGroup.add(new THREE.Mesh(line, new THREE.MeshBasicMaterial({ color: "#1a73e8" })));
 
-      const [ex, ez] = xz[xz.length - 1];
-      const pin = new THREE.Group();
-      const stem = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.35, 0.35, 9, 10),
-        new THREE.MeshStandardMaterial({ color: "#ffffff" })
-      );
-      stem.position.y = 4.5;
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(2.4, 24, 16),
-        new THREE.MeshStandardMaterial({ color: "#e8563f", emissive: "#e8563f", emissiveIntensity: 0.25 })
-      );
-      head.position.y = 10;
-      head.castShadow = true;
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(3, 4.4, 40),
-        new THREE.MeshBasicMaterial({ color: "#e8563f", transparent: true, opacity: 0.55, side: THREE.DoubleSide })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.5;
-      this.pulse = ring;
-      pin.add(stem, head, ring);
-      pin.position.set(ex, 0, ez);
-      this.routeGroup.add(pin);
+      if (showPin) {
+        const [ex, ez] = xz[xz.length - 1];
+        const pin = new THREE.Group();
+        const stem = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.35, 9, 10),
+          new THREE.MeshStandardMaterial({ color: "#ffffff" })
+        );
+        stem.position.y = 4.5;
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(2.4, 24, 16),
+          new THREE.MeshStandardMaterial({ color: "#e8563f", emissive: "#e8563f", emissiveIntensity: 0.25 })
+        );
+        head.position.y = 10;
+        head.castShadow = true;
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(3, 4.4, 40),
+          new THREE.MeshBasicMaterial({ color: "#e8563f", transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.5;
+        this.pulse = ring;
+        pin.add(stem, head, ring);
+        pin.position.set(ex, 0, ez);
+        this.routeGroup.add(pin);
+      }
 
       const step = activeStep != null ? route.steps[activeStep] : undefined;
       if (step) {
@@ -897,6 +957,13 @@ export class CampusScene {
       this.visuals.filter(v => v.placed.ids.length).map(v => v.mesh),
       true
     );
+    if (this.landmark) {
+      const hit = ray.intersectObjects(this.landmark.children.filter(child=>child.visible), true)[0];
+      if (hit && (!hits.length || hit.distance < hits[0].distance)) {
+        focusShrine(this);
+        return;
+      }
+    }
     for (const h of hits) {
       if (h.object.isLineSegments) continue;
       const ids = h.object.userData.ids;
@@ -943,25 +1010,10 @@ export class CampusScene {
     if (this.controls.update()) this.dirty = true;
     if (!this.dirty || document.hidden) return;
     this.dirty = false;
+    updateShrine(this);
     this.renderer.render(this.scene, this.camera);
     this.onFrame?.();
   };
-}
-
-function roundedRect(x0, z0, x1, z1, r) {
-  // Drawn in (x, -z), same convention as prism().
-  const s = new THREE.Shape();
-  const [a, b, c, d] = [x0, -z1, x1, -z0];
-  s.moveTo(a + r, b);
-  s.lineTo(c - r, b);
-  s.quadraticCurveTo(c, b, c, b + r);
-  s.lineTo(c, d - r);
-  s.quadraticCurveTo(c, d, c - r, d);
-  s.lineTo(a + r, d);
-  s.quadraticCurveTo(a, d, a, d - r);
-  s.lineTo(a, b + r);
-  s.quadraticCurveTo(a, b, a + r, b);
-  return s;
 }
 
 /** True when this browser/PC can draw WebGL at all (old kiosk PCs sometimes can't). */
