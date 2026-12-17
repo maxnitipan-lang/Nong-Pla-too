@@ -150,9 +150,16 @@ nav,
   aspect-ratio: 1;
   background: #ddf4fb;
 }
+/* The mascot is a full-body picture: in the small round logo show the face and the wai, filling
+   the circle, instead of a small whole body with the feet cut off. */
 .logo img {
-  width: 91%;
-  margin: 4% 5%;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0%;
+  transform: scale(1.12);
+  transform-origin: 50% 40%;
 }
 .brand b {
   font-size: 1.23em;
