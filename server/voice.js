@@ -32,6 +32,7 @@ import { allow } from "./rateLimit.js";
 import { forVoice } from "../shared/politeness.js";
 import { loadSpeech, saveSpeech } from "./ttsStore.js";
 import { geminiHeaders, geminiOrigin } from "./geminiProxy.js";
+import { voiceParts } from "../shared/speechText.js";
 
 const API_KEY = process.env.GEMINI_API_KEY || process.env.CHAT_API_KEY || "";
 const API_BASE = `${geminiOrigin()}/v1beta`;
@@ -180,7 +181,28 @@ export function synthesizeSpeech(text) {
  */
 export function prepareSpeech(text) {
   if (!isVoiceConfigured() || !text) return;
-  synthesizeSpeech(text.slice(0, MAX_TTS_CHARS)).catch(() => undefined);
+  // The same parts the browser asks for (web/js/voice.js speak → voiceParts): the first
+  // sentence, then the rest. Both start now, so the rest is ready when the first ends.
+  for (const part of voiceParts(text.slice(0, MAX_TTS_CHARS))) synthesizeSpeech(part).catch(() => undefined);
+}
+
+/**
+ * The clip for `text` if it was already made (memory or database), without making it.
+ * Ready-made answers are kept whole: the browser plays the whole clip when there is one,
+ * so no new clip (and no quota) is spent splitting them.
+ */
+export async function readySpeech(text) {
+  const cached = ttsCache.get(text);
+  if (cached) return cached;
+  for (const voice of storedVoices()) {
+    const stored = await loadSpeech(voice, text).catch(() => null);
+    if (stored) {
+      if (ttsCache.size >= TTS_CACHE_MAX) ttsCache.delete(ttsCache.keys().next().value);
+      ttsCache.set(text, stored);
+      return stored;
+    }
+  }
+  return null;
 }
 
 /** Azure first, then Gemini. Returns the WAV and which voice made it. */
@@ -370,7 +392,9 @@ export function registerVoiceRoutes(app) {
     // Generous: phones on the college Wi-Fi share one IP, and stored clips count too. Cost is capped by the prepaid credit.
     if (!allow(req, "tts", 300)) return res.status(429).json({ error: "ขอเสียงบ่อยเกินไป" });
     try {
-      const wav = await synthesizeSpeech(text);
+      // { onlyIfReady: true }: a clip already made, or 204 at once (nothing is made).
+      const wav = req.body?.onlyIfReady === true ? await readySpeech(text) : await synthesizeSpeech(text);
+      if (!wav) return res.status(204).end();
       res.setHeader("Content-Type", "audio/wav");
       res.setHeader("Cache-Control", "private, max-age=3600");
       res.send(wav);

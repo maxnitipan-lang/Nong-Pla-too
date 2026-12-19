@@ -179,7 +179,7 @@ export const markup = `<link rel="stylesheet" href="/css/kiosk-v2.css"><div clas
 <div id="conversation" hidden>
 <div class="chatbar"><button id="suggest">${ui["arrow-left"]} คำถามแนะนำ</button><button id="clear">${ui["trash-2"]} ล้างแชต</button></div>
 <div id="log" role="log" aria-label="บทสนทนา" aria-live="polite"></div><button id="newMsg" hidden>ข้อความใหม่ ${ui["chevron-down"]}</button></div>
-<form id="composer" autocomplete="off">${ui["keyboard"]}<input id="question" aria-label="พิมพ์คำถาม" placeholder="พิมพ์ถามน้องปลาทูได้เลยค่ะ" maxlength="500" enterkeyhint="send"><button aria-label="ส่งคำถาม" id="send"><span>ส่ง</span>${ui["send"]}</button></form>
+<form id="composer" autocomplete="off"><input id="question" aria-label="พิมพ์คำถาม" placeholder="พิมพ์ถามน้องปลาทูได้เลยค่ะ" maxlength="500" enterkeyhint="send"><button aria-label="ส่งคำถาม" id="send"><span>ส่ง</span>${ui["send"]}</button></form>
 <p class="ai-note">น้องปลาทูเป็น AI อาจตอบผิดได้ · เรื่องสำคัญ เช่น การสมัคร โปรดตรวจกับวิทยาลัยอีกครั้ง</p>
 </article>
 <article id="bulletin" class="panel" hidden>
@@ -225,4 +225,5 @@ export const markup = `<link rel="stylesheet" href="/css/kiosk-v2.css"><div clas
   <span class="attract-qr"><span class="qr" role="img" aria-label="QR เปิดแอปน้องปลาทูบนมือถือ"></span>
     <span><strong>ใช้บนมือถือก็ได้</strong>สแกนเพื่อเปิดแอปน้องปลาทู นำทางด้วย GPS ได้ทั้งวิทยาลัย</span></span>
 </button>
+<div id="attractLang" hidden role="group" aria-label="เลือกภาษา / Choose language"><button data-pick-lang="th" lang="th">ไทย</button><button data-pick-lang="en" lang="en">English</button></div>
 </div>`;

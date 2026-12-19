@@ -232,6 +232,20 @@ export function speechPieces(text, max = 110, restMax = 220) {
   return pieces.length ? pieces : [String(text)];
 }
 
+/**
+ * The AI voice in at most 2 requests: the first sentence (short, so it is heard after ~2 s
+ * instead of ~5.5 s), and the rest, made at the same time. Only 2: every request comes out
+ * in a slightly different voice (see 3e069f2), and each one counts against the voice quota.
+ * A short answer, or one whose rest would be only a few words, stays one request.
+ * The server makes the same parts in advance (chat.js → voice.js prepareSpeech), so they must match.
+ */
+export function voiceParts(text, firstMax = 110, minTotal = 90, minRest = 25) {
+  const whole = String(text ?? "").trim();
+  if (whole.length < minTotal) return whole ? [whole] : [];
+  const [first, ...more] = speechPieces(whole, firstMax, Infinity);
+  const rest = more.join(" ").trim();
+  return rest.length < minRest ? [whole] : [first, rest];
+}
 
 /** The kiosk greeting, also made in advance. */
 /** English answer → text for an English voice: no markdown, emoji or Thai words. */

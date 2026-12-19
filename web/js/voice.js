@@ -1,4 +1,4 @@
-import { chunk, cleanForSpeech, isEnglishText, speakableEnglish, spokenText, speechPieces } from "../../shared/speechText.js";
+import { chunk, cleanForSpeech, isEnglishText, speakableEnglish, spokenText, speechPieces, voiceParts } from "../../shared/speechText.js";
 import { forVoice } from "../../shared/politeness.js";
 import { createSpeechDetector } from "../../shared/listening.js";
 // (Converted from client/src/lib/voice.ts — same behaviour.)
@@ -278,7 +278,7 @@ function speakOnDevice(text, rate, onStart) {
 }
 
 /** How long to wait for one try of the AI voice. */
-// The whole answer is made in one request (~6–10 s).
+// One part of an answer (the first sentence, or a short answer whole) takes ~2–6 s.
 const FIRST_AUDIO_WAIT_MS = 12000;
 /** Waits before the 2nd and 3rd try when the AI voice failed or was too slow. */
 const AI_RETRY_DELAYS_MS = [2500, 6000];
@@ -295,16 +295,22 @@ function withTimeout(promise, ms) {
 
 export { cleanForSpeech, isEnglishText, speakableEnglish, spokenText, speechPieces };
 
-async function fetchAiAudio(text, signal) {
+async function fetchAiAudio(text, signal, onlyIfReady = false) {
   const res = await fetch("/api/voice/tts", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify(onlyIfReady ? { text, onlyIfReady } : { text }),
     signal,
   });
+  if (res.status === 204) return null; // onlyIfReady: no clip made yet
   if (!res.ok) throw new Error(`TTS ${res.status}`);
   return res.blob();
 }
+
+/** How long to wait for "is the whole clip already made?" before asking for the parts. */
+const READY_CHECK_MS = 1500;
+/** How long the rest of an answer may take after the first sentence started. */
+const REST_WAIT_MS = 20000;
 
 // Audio made ahead of time (e.g. every step of a walking route), so it plays the moment it is needed.
 const madeAhead = new Map();
@@ -334,8 +340,8 @@ export function speak(rawText, options) {
   let audio = null;
   let fallback = null;
 
-  // AI voice: one request per sentence, so the first sentence plays after a couple of seconds
-  // while the next one is being made (one long request took 8–30 s before anything was heard).
+  // AI voice: at most 2 requests (voiceParts), so the first sentence plays after a couple of
+  // seconds while the rest is being made.
   const playBlob = (blob, first) => {
     const url = URL.createObjectURL(blob);
     audio = audioPlayer(); // unlocked during the user's tap — a new Audio() would be blocked on iOS
@@ -380,20 +386,38 @@ export function speak(rawText, options) {
 
   const done = (async () => {
     if (options.engine === "ai") {
-      // The whole answer in one request: every request comes out in a slightly different
-      // voice, so speaking sentence by sentence made the voice change mid-answer.
+      // Never more than 2 requests: every request comes out in a slightly different voice,
+      // so speaking sentence by sentence made the voice change mid-answer (3e069f2).
       // A slow or failed request is tried again (a busy minute passes by itself); the device
       // voice is only used if the phone blocked the sound or the caller asks for it
       // (options.deviceFallback). Otherwise the answer stays on screen without a voice.
       let started = false;
       let blocked = false;
+      // P1-3: a long answer is asked for in 2 parts (first sentence, rest), so the voice starts
+      // after ~2 s instead of ~5.5 s. But a clip of the whole answer that was already made
+      // (ready-made answers, a repeat question) plays whole: same voice throughout, no new quota.
+      let parts = voiceParts(text);
+      let whole = madeAhead.get(text) ?? null;
+      if (!whole && parts.length > 1) {
+        whole = await withTimeout(fetchAiAudio(text, controller.signal, true), READY_CHECK_MS).catch(() => null);
+        if (controller.signal.aborted) return;
+      }
+      if (whole) parts = [text];
+      // Both parts are asked for at once; the rest is played when the first one ends.
+      let rest = parts.length > 1 ? fetchAiAudio(parts[1], controller.signal) : null;
+      rest?.catch(() => undefined); // handled when awaited
       for (let attempt = 0; attempt <= AI_RETRY_DELAYS_MS.length && !blocked; attempt++) {
         try {
-          const ready = attempt === 0 ? madeAhead.get(text) : undefined;
-          const blob = await withTimeout(ready ?? fetchAiAudio(text, controller.signal), options.firstWaitMs ?? FIRST_AUDIO_WAIT_MS);
+          const ready = attempt === 0 ? whole : undefined;
+          const blob = await withTimeout(ready ? Promise.resolve(ready) : fetchAiAudio(parts[0], controller.signal), options.firstWaitMs ?? FIRST_AUDIO_WAIT_MS);
           if (controller.signal.aborted) return;
           started = true;
           await playBlob(blob, true);
+          if (controller.signal.aborted || !rest) return;
+          // The rest: one more try if it failed; never the device voice part-way through.
+          let restBlob = await withTimeout(rest, REST_WAIT_MS).catch(() => null);
+          if (!restBlob && !controller.signal.aborted) restBlob = await withTimeout(fetchAiAudio(parts[1], controller.signal), REST_WAIT_MS).catch(() => null);
+          if (restBlob && !controller.signal.aborted) await playBlob(restBlob, false);
           return;
         } catch (error) {
           if (controller.signal.aborted) return;

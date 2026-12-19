@@ -112,7 +112,7 @@ export function mountKiosk({
     map.setDark(dark);
   }
   syncTheme();
-  installLanguage(root, document.querySelector("#app"));
+  const language = installLanguage(root, document.querySelector("#app"));
   $("#theme").onclick = () => {
     state.theme = state.theme === "dark" ? "light" : "dark";
     try {
@@ -463,9 +463,12 @@ export function mountKiosk({
   }
   // "Tap to start" screen (like the classic kiosk) while nobody is using the kiosk.
   const attract = $("#attract");
+  // P3-2 (QA 19 Dec): a visitor who reads no Thai picks English right on this screen.
+  const attractLang = $("#attractLang");
   function sleep() {
     if (!attract.hidden) return;
     attract.hidden = false;
+    attractLang.hidden = false;
     const qr = attract.querySelector(".qr");
     if (!qr.dataset.qr) {
       qr.dataset.qr = `${shareOrigin()}/?openExternalBrowser=1`;
@@ -475,10 +478,18 @@ export function mountKiosk({
   function wake() {
     if (attract.hidden) return;
     attract.hidden = true;
+    attractLang.hidden = true;
     armIdle();
   }
   // The tap that wakes the kiosk also unlocks sound, so Nong Platoo greets (see greet()).
   attract.onclick = wake;
+  // Picking a language also starts; the greeting that follows is in that language.
+  attractLang.onclick = event => {
+    const pick = event.target.closest("[data-pick-lang]");
+    if (!pick) return;
+    language.set(pick.dataset.pickLang === "en");
+    wake();
+  };
   // Opening the kiosk in the morning starts on the same screen as after a quiet spell, so the
   // first visitor's tap also unlocks the sound and gets the greeting. A phone starts straight in.
   if (atKiosk) sleep();

@@ -68,3 +68,28 @@ describe("spokenText (words sent to the AI voice)", () => {
   });
 });
 
+
+// P1-3 (QA 19 Dec): the voice in at most 2 requests — the first sentence, then the rest.
+describe("voiceParts", async () => {
+  const { voiceParts } = await import("./speechText.js");
+  it("keeps a short answer whole", () => {
+    expect(voiceParts("ห้องสมุดอยู่อาคาร 85 ปี ชั้น 3 ค่ะ")).toEqual(["ห้องสมุดอยู่อาคาร 85 ปี ชั้น 3 ค่ะ"]);
+  });
+  it("splits a long answer into the first sentence and the rest", () => {
+    const first = "การสมัครเรียนรอบโควตาให้โรงเรียนเดิมส่งรายชื่อมาที่วิทยาลัยค่ะ";
+    const rest = "จากนั้นผู้มีสิทธิ์มาสมัครด้วยตนเองที่งานทะเบียน อาคาร 85 ปี ชั้น 1 ค่ะ สอบถามเพิ่มเติมได้ที่งานทะเบียนค่ะ";
+    const parts = voiceParts(`${first} ${rest}`);
+    expect(parts).toEqual([first, rest]);
+  });
+  it("never makes more than 2 parts, and loses no words", () => {
+    const text = Array.from({ length: 8 }, (_, i) => `ประโยคที่ ${i + 1} ของคำตอบนี้ยาวพอสมควรค่ะ`).join(" ");
+    const parts = voiceParts(text);
+    expect(parts).toHaveLength(2);
+    expect(parts.join(" ").replace(/\s+/g, "")).toBe(text.replace(/\s+/g, ""));
+    expect(parts[0].length).toBeLessThanOrEqual(110);
+  });
+  it("keeps it whole when the rest would be only a few words", () => {
+    const text = "น้องปลาทูยังไม่มีข้อมูลค่าเทอมที่แน่นอน สอบถามได้ที่งานการเงิน อาคาร 85 ปี ชั้น 1 หรือโทร 034-711440 ค่ะ ขอบคุณค่ะ";
+    expect(voiceParts(text)).toEqual([text]);
+  });
+});

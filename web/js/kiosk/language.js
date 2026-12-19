@@ -191,6 +191,11 @@ QR ข่าวสารวิทยาลัย|College news QR code
 หลักสูตรที่เปิดสอนทั้งหมด|All available programs
 ปิดข้อมูลสาขา|Close program details
 สวัสดีค่ะ หนูน้องปลาทู|Hi, I’m Nong Platoo.
+ผู้ช่วยนำทางและประชาสัมพันธ์ วิทยาลัยเทคนิคสมุทรสงคราม|Campus guide of Samut Songkhram Technical College
+แตะหน้าจอเพื่อเริ่มใช้งาน|Tap the screen to start
+ใช้บนมือถือก็ได้|Use it on your phone
+สแกนเพื่อเปิดแอปน้องปลาทู นำทางด้วย GPS ได้ทั้งวิทยาลัย|Scan to open Nong Platoo and walk anywhere on campus with GPS
+QR เปิดแอปน้องปลาทูบนมือถือ|QR code: open Nong Platoo on your phone
 `);
 
 const info = {
@@ -434,6 +439,12 @@ export function english(text) {
   if (t.includes(", ")) return t.split(", ").map(english).join(", ");
   if (t.startsWith("สาขาวิชา") && t.length > 8)
     return english(t.replace(/^สาขาวิชา/, ""));
+  // "อาคาร 6 (ช่างยนต์)" (placeLabel) → "Building 6 (Automotive)".
+  const numbered = t.match(/^อาคาร (\d+) \((.+)\)$/);
+  if (numbered) {
+    const inner = english(numbered[2]);
+    return /[ก-๙]/.test(inner) ? (placeEn(t) ?? `Building ${numbered[1]}`) : `Building ${numbered[1]} (${inner})`;
+  }
   if (t.match(/^อาคาร \d+ ฝั่ง/))
     return (
       "Building " +
@@ -623,13 +634,13 @@ export function installLanguage(root, app) {
   function visit(node) {
     if (node.nodeType === 3) {
       if (
-        !node.parentElement?.closest(".mine,.reply,svg,style,script,#language")
+        !node.parentElement?.closest(".mine,.reply,svg,style,script,#language,#attractLang")
       )
         localize(node, "", node.nodeValue);
       return;
     }
     if (node.nodeType === 1) {
-      if (node.matches("svg,style,script,#language,.mine,.reply")) return;
+      if (node.matches("svg,style,script,#language,#attractLang,.mine,.reply")) return;
       for (const attr of attrs)
         if (node.hasAttribute(attr))
           localize(node, attr, node.getAttribute(attr));
@@ -672,12 +683,15 @@ export function installLanguage(root, app) {
       childList: true,
       characterData: true,
     });
-  button.onclick = () => {
-    apply(!isEnglish());
+  /** Switch to English (true) or Thai (false), and keep the choice. */
+  function set(en) {
+    apply(en);
     try {
       localStorage.setItem("kioskLanguage", document.documentElement.lang);
     } catch {}
-  };
+  }
+  button.onclick = () => set(!isEnglish());
+  return { set };
 }
 export function englishAnswer(q) {
   const query = q.toLowerCase();

@@ -11,6 +11,7 @@ import { QUIZ_AXES, QUIZ_DEEP_PROMPTS, QUIZ_DEPARTMENTS, QUIZ_IDS, QUIZ_QUESTION
 import { englishKeysToThai } from "/shared/thaiKeyboard.js";
 import { distanceM, planCampusRoute } from "/shared/walkNetwork.js";
 import { loadBuildings, loadNews, loadSettings, loadWalkNetwork, savedBuildings, savedNews } from "./api.js";
+import { placeLabel } from "./placeLabel.js";
 import { buildingHouses, buildingLatLng, buildingSearchText, formatDistance, hasCoords, phoneRouteUrl, walkMinutes, walkingDeepLink } from "./directions.js";
 import { hasIcon, icon } from "./icons.js";
 import { createChat } from "./chat.js";
@@ -957,7 +958,7 @@ function departmentsHtml() {
       ${summary(d) ? raw(html`<p class="dept-summary">${summary(d)}</p>`) : ""}
       ${d.careers?.length ? raw(html`<span class="dept-careers">${d.careers.slice(0, 2).map((c) => raw(html`<span>${c}</span>`))}</span>`) : ""}
       <span class="dept-foot">
-        ${b ? raw(html`<small>${raw(icon("pin"))} ${[b.shortName || b.name, floorKnown(d, b) ? `ชั้น ${d.floor}` : ""].filter(Boolean).join(" · ")}</small>`) : raw("<small></small>")}
+        ${b ? raw(html`<small>${raw(icon("pin"))} ${[placeLabel(b), floorKnown(d, b) ? `ชั้น ${d.floor}` : ""].filter(Boolean).join(" · ")}</small>`) : raw("<small></small>")}
         <span class="dept-link">ดูข้อมูล ${raw(icon("arrow"))}</span>
       </span>
     </button>`);
@@ -1001,7 +1002,7 @@ function departmentsHtml() {
         ${open.department.programmes ? raw(programmeBlock(open.department)) : ""}
         ${chips("party", "กิจกรรม", open.department.activities)}
         ${open.building
-          ? raw(html`<button class="route-button" data-action="department-show" data-id="${open.building.id}">${raw(icon("pin"))} ดูที่ตั้ง ${open.building.shortName || open.building.name}${floorKnown(open.department, open.building) ? ` ชั้น ${open.department.floor}` : ""}</button>`)
+          ? raw(html`<button class="route-button" data-action="department-show" data-id="${open.building.id}">${raw(icon("pin"))} ดูที่ตั้ง ${placeLabel(open.building)}${floorKnown(open.department, open.building) ? ` ชั้น ${open.department.floor}` : ""}</button>`)
           : ""}
         <button class="route-button dept-ask" data-action="department-ask" data-name="${open.department.name}">${raw(icon("message"))} ถามน้องปลาทูเรื่องสาขานี้</button>
         ${raw(applyBlock())}

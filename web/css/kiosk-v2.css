@@ -791,10 +791,6 @@ h2 {
 #composer {
   box-shadow: 0 5px 18px #1749730e;
 }
-#composer > .icon {
-  width: 1.45em;
-  height: 1.45em;
-}
 #composer:focus-within,
 .directory label:focus-within {
   border-color: var(--teal);
@@ -1588,9 +1584,6 @@ summary {
     font-size: 16px;
     padding: 0.4em 0.4em 0.4em 0.8em;
   }
-  #composer > .icon {
-    display: none;
-  }
   #conversation {
     height: clamp(310px, calc(100dvh - 407px), 522px);
     flex: auto;
@@ -2076,16 +2069,11 @@ summary {
     border-color 0.2s,
     box-shadow 0.2s;
 }
-#composer > .icon {
-  color: var(--teal);
-  width: 2.55em;
-  height: 2.55em;
-  padding: 0.51em;
-  background: var(--v-mint);
-  border-radius: 0.8em;
-}
+/* P2-5 (QA 19 Dec): the keyboard picture looked like a button but did nothing, so it is gone;
+   the text starts a little in from the edge instead. */
 #composer input {
   height: 2.55em;
+  padding-left: 0.6em;
   color: var(--ink);
   caret-color: var(--teal);
 }
@@ -3601,6 +3589,42 @@ summary {
   display: block;
   width: 100%;
   height: 100%;
+}
+#attractLang {
+  position: fixed;
+  top: max(20px, env(safe-area-inset-top));
+  right: max(20px, env(safe-area-inset-right));
+  z-index: 51;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 99px;
+  background: #ffffff1f;
+}
+#attractLang[hidden] {
+  display: none;
+}
+#attractLang button {
+  min-width: 96px;
+  min-height: 48px;
+  padding: 0 1.1em;
+  border: 0;
+  border-radius: 99px;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  color: white;
+  background: transparent;
+  cursor: pointer;
+}
+:host([data-lang="th"]) #attractLang [data-pick-lang="th"],
+:host([data-lang="en"]) #attractLang [data-pick-lang="en"] {
+  color: #08253b;
+  background: white;
+}
+#attractLang button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
 }
 
 /* --- UI bug fixes --- */
